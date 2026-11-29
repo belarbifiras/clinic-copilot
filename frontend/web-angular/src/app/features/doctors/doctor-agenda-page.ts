@@ -89,15 +89,15 @@ function toCalEvent(dto: AppointmentDTO): {
                   @if (a.status === 'BOOKED' || a.status === 'RESCHEDULED') {
                     <button type="button" class="btn btn-hero" (click)="complete(a.id)"><app-icon [icon]="Check" [size]="16" />Marquer terminé</button>
                     <button type="button" class="btn btn-soft" (click)="cancel(a.id)"><app-icon [icon]="X" [size]="16" />Annuler</button>
-                  } @else if (a.status === 'CONFIRMED') {
-                    <button type="button" class="btn btn-hero" (click)="setStatus(a.id, 'COMPLETED')"><app-icon [icon]="Check" [size]="16" />Marquer terminé</button>
-                    <button type="button" class="btn btn-soft" (click)="setStatus(a.id, 'CANCELLED')">Annuler</button>
+                  } @else if (a.status === 'COMPLETED') {
+                    <button type="button" class="btn btn-hero" (click)="complete(a.id)"><app-icon [icon]="Check" [size]="16" />Marquer terminé</button>
+                    <button type="button" class="btn btn-soft" (click)="cancel(a.id)">Annuler</button>
                   }
                 </div>
               </app-panel>
             }
 
-            
+
           </aside>
         </div>
       </div>
