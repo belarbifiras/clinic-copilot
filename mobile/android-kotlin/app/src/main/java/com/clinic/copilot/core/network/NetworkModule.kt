@@ -24,8 +24,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val GATEWAY_BASE_URL = "http://10.0.2.2:8080/"
-    private const val CHAT_BASE_URL = "http://10.0.2.2:8080/api/chat/"
+    private const val GATEWAY_BASE_URL = "http://192.168.1.8:8085/"
+    private const val CHAT_BASE_URL = "http://192.168.1.8:8085/api/chat/"
 
     @Provides
     @Singleton
