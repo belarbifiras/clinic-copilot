@@ -3,6 +3,9 @@ import { Component, computed, input } from '@angular/core';
 const MAP: Record<string, { label: string; cls: string }> = {
   PENDING: { label: 'En attente', cls: 'bg-warning/20 text-accent-foreground' },
   CONFIRMED: { label: 'Confirmé', cls: 'bg-success/15 text-success' },
+  BOOKED: { label: 'Réservé', cls: 'bg-success/15 text-success' },
+  RESCHEDULED: { label: 'Reporté', cls: 'bg-success/15 text-success' },
+  NO_SHOW: { label: 'Absent', cls: 'bg-destructive/15 text-destructive' },
   COMPLETED: { label: 'Terminé', cls: 'bg-muted text-muted-foreground' },
   CANCELLED: { label: 'Annulé', cls: 'bg-destructive/15 text-destructive' },
   PUBLISHED: { label: 'Publié', cls: 'bg-success/15 text-success' },

@@ -336,8 +336,9 @@ export class AppointmentCalendar {
 
   protected chipClass(a: Appointment): string {
     const tone = {
-      PENDING: 'border-l-warning bg-warning/20 text-accent-foreground',
-      CONFIRMED: 'border-l-success bg-success/15 text-deep',
+      BOOKED: 'border-l-success bg-success/15 text-deep',
+      RESCHEDULED: 'border-l-success bg-success/15 text-deep',
+      NO_SHOW: 'border-l-destructive bg-destructive/10 text-destructive',
       COMPLETED: 'border-l-muted-foreground bg-muted text-muted-foreground',
       CANCELLED: 'border-l-destructive bg-destructive/10 text-destructive line-through opacity-70',
     }[a.status];
@@ -345,6 +346,6 @@ export class AppointmentCalendar {
   }
 
   protected dotClass(a: Appointment): string {
-    return { PENDING: 'bg-warning', CONFIRMED: 'bg-success', COMPLETED: 'bg-muted-foreground', CANCELLED: 'bg-destructive' }[a.status];
+    return { BOOKED: 'bg-success', RESCHEDULED: 'bg-success', NO_SHOW: 'bg-destructive', COMPLETED: 'bg-muted-foreground', CANCELLED: 'bg-destructive' }[a.status];
   }
 }

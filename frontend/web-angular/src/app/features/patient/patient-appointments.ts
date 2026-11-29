@@ -145,22 +145,10 @@ export class PatientAppointments {
     try { localStorage.setItem(this.key, JSON.stringify(r.list)); } catch { /* ignore */ }
     return { ok: true };
   }
-
-  async book(doctorId: string, start: string, reason: string): Promise<Outcome> {
-    const outcome = await this.commit((l) => bookAppointment(l, { id: crypto.randomUUID(), doctorId, start, reason }));
-    if (outcome.ok) {
-      // Tenter d'envoyer au backend en arrière-plan si possible
-      const session = this.auth.session();
-      const patientId = session ? this.extractUserId(session.token) : null;
-      const docNum = parseInt(doctorId.replace(/\D/g, ''), 10) || 1;
-      if (patientId) {
-        this.apptHttp.book({ patientId, doctorId: docNum, timeSlotId: 1 }).subscribe({
-          next: () => {},
-          error: () => {},
-        });
-      }
-    }
-    return outcome;
+    // TODO: envoyer la réservation au backend. Il faut l'UUID réel du médecin et un
+  // timeSlotId réel ; les médecins de démonstration (DOCTORS) n'en ont pas.
+  book(doctorId: string, start: string, reason: string): Promise<Outcome> {
+    return this.commit((l) => bookAppointment(l, { id: crypto.randomUUID(), doctorId, start, reason }));
   }
 
   async cancel(id: string, reason?: string): Promise<Outcome> {

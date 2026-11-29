@@ -1,4 +1,4 @@
-export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
+export type AppointmentStatus = 'BOOKED' | 'RESCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
 export type AppointmentMode = 'CABINET' | 'VIDEO';
 
 export interface Appointment {

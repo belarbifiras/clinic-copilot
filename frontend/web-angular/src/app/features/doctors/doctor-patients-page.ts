@@ -323,10 +323,10 @@ export class DoctorPatientsPage implements OnInit {
     this.doctorSpace.me().subscribe({
       next: (profile) => {
         const numericId = Number(profile?.id);
-        if (!Number.isFinite(numericId)) return;
+        if (!profile?.id) return;
         const from = new Date(Date.now() - 180 * 86400000).toISOString();
         const to = new Date(Date.now() + 180 * 86400000).toISOString();
-        this.appointmentService.getByDoctor(numericId, from, to).subscribe((list) => {
+        this.appointmentService.getByDoctor(profile.id, from, to).subscribe((list) => {
           const doctorName = `${profile.firstName} ${profile.lastName}`.trim();
           const mapped: Appointment[] = list.map((a) => ({
             id: String(a.id),
@@ -402,7 +402,7 @@ export class DoctorPatientsPage implements OnInit {
     return this.doctorPatients().map((p) => {
       const next =
         appointments
-          .filter((a) => a.patientId === p.id && (a.status === 'CONFIRMED' || a.status === 'PENDING') && new Date(a.start) >= startOfToday)
+          .filter((a) => a.patientId === p.id && (a.status === 'BOOKED' || a.status === 'RESCHEDULED') && new Date(a.start) >= startOfToday)
           .sort((x, y) => x.start.localeCompare(y.start))[0] ?? null;
       return {
         p,

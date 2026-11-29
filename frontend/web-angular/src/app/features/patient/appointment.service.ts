@@ -29,13 +29,13 @@ export class AppointmentService {
   private readonly http = inject(HttpClient);
   private readonly base = `${API_BASE_URL}/api/appointments`;
 
-  getByPatient(patientId: number): Observable<AppointmentDTO[]> {
+  getByPatient(patientId: string): Observable<AppointmentDTO[]> {
     return this.http
       .get<AppointmentDTO[]>(`${this.base}/patient/${patientId}`)
       .pipe(catchError(() => of([])));
   }
 
-  getByDoctor(doctorId: number, from: string, to: string): Observable<AppointmentDTO[]> {
+  getByDoctor(doctorId: string, from: string, to: string): Observable<AppointmentDTO[]> {
     return this.http
       .get<AppointmentDTO[]>(`${this.base}/doctor/${doctorId}`, { params: { from, to } })
       .pipe(catchError(() => of([])));

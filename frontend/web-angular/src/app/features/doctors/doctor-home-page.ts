@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  LucideArrowRight, LucideBuilding2, LucideCalendarDays, LucideCheck, LucideClock, LucideStar, LucideUsers, LucideVideo, LucideX,
+    LucideArrowRight, LucideBuilding2, LucideCalendarDays, LucideClock, LucideStar, LucideUsers, LucideVideo,
 } from '@lucide/angular';
 import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
 import { AuthService } from '../../core/auth/auth.service';
@@ -11,6 +11,7 @@ import { Icon } from '../../shared/ui/icon';
 import { Panel } from '../../shared/ui/panel';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StatusBadge } from '../../shared/ui/status-badge';
+import { DoctorSpaceService } from './doctor-space.service';
 
 type ApptStatus = AppointmentDTO['status'];
 
@@ -92,9 +93,8 @@ function mapAppt(dto: AppointmentDTO): DoctorAppt {
           </div>
         </section>
 
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-3">
           <app-stat-card tone="primary" [icon]="Calendar" label="Aujourd'hui" [value]="todayAppts().length" hint="rendez-vous" to="/espace-medecin/agenda" />
-          <app-stat-card tone="warning" [icon]="Clock" label="En attente" [value]="pending().length" hint="à traiter" to="/espace-medecin/agenda" />
           <app-stat-card tone="info" [icon]="Users" label="Patients suivis" [value]="patientCount()" hint="au total" to="/espace-medecin/patients" />
           <app-stat-card tone="success" [icon]="Star" label="Agenda" [value]="allAppts().length" hint="ce mois" to="/espace-medecin/agenda" />
         </div>
@@ -132,25 +132,7 @@ function mapAppt(dto: AppointmentDTO): DoctorAppt {
           </app-panel>
 
           <div class="space-y-6">
-            <app-panel title="Demandes à traiter">
-              @if (pending().length) {
-                <ul class="space-y-3">
-                  @for (a of pending(); track a.id) {
-                    <li class="rounded-xl bg-soft/60 p-3">
-                      <p class="font-semibold text-deep">{{ a.patientName }}</p>
-                      <p class="text-sm text-muted-foreground">{{ heading(a.start) }} · {{ time(a.start) }} · {{ a.reason }}</p>
-                      <div class="mt-3 flex gap-2">
-                        <button type="button" class="btn btn-hero" (click)="setStatus(a.id, 'CONFIRMED')"><app-icon [icon]="Check" [size]="16" />Confirmer</button>
-                        <button type="button" class="btn btn-soft" (click)="setStatus(a.id, 'CANCELLED')"><app-icon [icon]="X" [size]="16" />Refuser</button>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="text-sm text-muted-foreground">Rien à traiter. Tout est à jour.</p>
-              }
-            </app-panel>
-
+            
             <app-panel title="Visibilité">
               <p class="text-sm leading-relaxed text-muted-foreground">
                 Votre fiche apparaît dans l'annuaire public dès que votre diplôme a été vérifié par un administrateur.
@@ -169,14 +151,13 @@ function mapAppt(dto: AppointmentDTO): DoctorAppt {
 export class DoctorHomePage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly svc = inject(AppointmentService);
+  private readonly doctorSpace = inject(DoctorSpaceService);
 
   protected readonly Arrow = LucideArrowRight;
   protected readonly Calendar = LucideCalendarDays;
   protected readonly Clock = LucideClock;
   protected readonly Star = LucideStar;
   protected readonly Users = LucideUsers;
-  protected readonly Check = LucideCheck;
-  protected readonly X = LucideX;
   protected readonly Video = LucideVideo;
   protected readonly Building = LucideBuilding2;
 
@@ -213,10 +194,9 @@ export class DoctorHomePage implements OnInit {
   protected readonly todayAppts = computed(() =>
     this.allAppts().filter((a) => a.status !== 'CANCELLED' && new Date(a.start).toDateString() === new Date().toDateString())
   );
-  protected readonly pending = computed(() => this.allAppts().filter((a) => a.status === 'PENDING'));
   protected readonly next = computed(() =>
     this.allAppts()
-      .filter((a) => (a.status === 'CONFIRMED' || a.status === 'PENDING') && new Date(a.start) >= this.startOfToday)
+      .filter((a) => (a.status === 'BOOKED' || a.status === 'RESCHEDULED') && new Date(a.start) >= this.startOfToday)
       .sort((x, y) => x.start.localeCompare(y.start))[0] ?? null
   );
   protected readonly patientCount = computed(() => new Set(this.allAppts().map((a) => a.patientId)).size);
@@ -225,51 +205,34 @@ export class DoctorHomePage implements OnInit {
     const todays = this.todayAppts();
     if (todays.length) return { title: 'Programme du jour', items: todays };
     const upcoming = this.allAppts()
-      .filter((a) => (a.status === 'CONFIRMED' || a.status === 'PENDING') && new Date(a.start) >= this.startOfToday)
+      .filter((a) => (a.status === 'BOOKED' || a.status === 'RESCHEDULED') && new Date(a.start) >= this.startOfToday)
       .sort((x, y) => x.start.localeCompare(y.start))
       .slice(0, 4);
     return { title: 'Prochains rendez-vous', items: upcoming };
   });
 
-  protected readonly summary = computed(() => {
-    const t = this.todayAppts().length;
-    const p = this.pending().length;
-    return `${t} rendez-vous aujourd'hui · ${p} demande${p > 1 ? 's' : ''} en attente de confirmation.`;
-  });
+    protected readonly summary = computed(() => `${this.todayAppts().length} rendez-vous aujourd'hui.`);
 
   ngOnInit() {
     this.loadAppointments();
   }
 
-  private getDoctorId(): number | null {
-    const session = this.auth.session();
-    if (!session) return null;
-    try {
-      const payload = JSON.parse(atob(session.token.split('.')[1]));
-      const id = payload.sub ?? payload.userId ?? payload.id;
-      const n = Number(id);
-      return isNaN(n) ? null : n;
-    } catch { return null; }
-  }
-
-  private loadAppointments() {
-    const doctorId = this.getDoctorId();
-    if (!doctorId) return;
+    private loadAppointments() {
     const now = new Date();
     const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const to = new Date(now.getFullYear(), now.getMonth() + 3, 0).toISOString();
-    this.svc.getByDoctor(doctorId, from, to).subscribe({
-      next: (list) => this.allAppts.set(list.map(mapAppt)),
+    // L'ID médecin est celui de l'annuaire (Doctor.id), pas le "sub" du JWT.
+    this.doctorSpace.me().subscribe({
+      next: (profile) => {
+        this.svc.getByDoctor(profile.id, from, to).subscribe({
+          next: (list) => this.allAppts.set(list.map(mapAppt)),
+        });
+      },
+      error: () => { /* aucun profil médecin trouvé */ },
     });
   }
 
   protected dot(a: DoctorAppt): string {
-    return a.status === 'CONFIRMED' ? 'bg-success' : a.status === 'PENDING' ? 'bg-warning' : 'bg-muted-foreground';
-  }
-
-  protected setStatus(id: string, status: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED') {
-    this.svc.updateStatus(Number(id), status).subscribe({
-      next: (dto) => this.allAppts.update((l) => l.map((a) => a.id === id ? { ...a, status: dto.status } : a)),
-    });
+    return a.status === 'BOOKED' || a.status === 'RESCHEDULED' ? 'bg-success' : 'bg-muted-foreground';
   }
 }

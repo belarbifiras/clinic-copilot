@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideBuilding2, LucideCalendarDays, LucideCheck, LucideClock, LucideVideo, LucideX } from '@lucide/angular';
 import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
-import { AuthService } from '../../core/auth/auth.service';
+import { DoctorSpaceService } from './doctor-space.service';
 import { AppointmentService, AppointmentDTO } from '../patient/appointment.service';
 import { AppointmentCalendar } from '../../shared/ui/appointment-calendar';
 import { Icon } from '../../shared/ui/icon';
@@ -44,11 +44,11 @@ function toCalEvent(dto: AppointmentDTO): {
   template: `
     <div class="px-4 py-6 md:px-8 md:py-8">
       <div class="mx-auto max-w-7xl space-y-6">
-        <app-page-header title="Agenda" subtitle="Votre planning et vos demandes de rendez-vous." />
+        <app-page-header title="Agenda" subtitle="Votre planning de rendez-vous." />
 
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-success"></span>Confirmé</span>
-          <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-warning"></span>En attente</span>
+          <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-success"></span>Réservé</span>
           <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-muted-foreground"></span>Terminé</span>
           <label class="ml-auto inline-flex cursor-pointer items-center gap-2">
             <input type="checkbox" class="h-4 w-4 accent-teal-600" [checked]="showCancelled()" (change)="showCancelled.set($any($event.target).checked)" />
@@ -86,9 +86,9 @@ function toCalEvent(dto: AppointmentDTO): {
                 <p class="mt-4 rounded-xl bg-soft/60 p-3 text-sm leading-relaxed text-muted-foreground"><span class="font-semibold text-deep">Motif :</span> {{ a.reason }}</p>
 
                 <div class="mt-5 flex flex-wrap gap-2">
-                  @if (a.status === 'PENDING') {
-                    <button type="button" class="btn btn-hero" (click)="setStatus(a.id, 'CONFIRMED')"><app-icon [icon]="Check" [size]="16" />Confirmer</button>
-                    <button type="button" class="btn btn-soft" (click)="setStatus(a.id, 'CANCELLED')"><app-icon [icon]="X" [size]="16" />Refuser</button>
+                  @if (a.status === 'BOOKED' || a.status === 'RESCHEDULED') {
+                    <button type="button" class="btn btn-hero" (click)="complete(a.id)"><app-icon [icon]="Check" [size]="16" />Marquer terminé</button>
+                    <button type="button" class="btn btn-soft" (click)="cancel(a.id)"><app-icon [icon]="X" [size]="16" />Annuler</button>
                   } @else if (a.status === 'CONFIRMED') {
                     <button type="button" class="btn btn-hero" (click)="setStatus(a.id, 'COMPLETED')"><app-icon [icon]="Check" [size]="16" />Marquer terminé</button>
                     <button type="button" class="btn btn-soft" (click)="setStatus(a.id, 'CANCELLED')">Annuler</button>
@@ -97,26 +97,7 @@ function toCalEvent(dto: AppointmentDTO): {
               </app-panel>
             }
 
-            <app-panel title="Demandes en attente">
-              @if (pending().length) {
-                <ul class="space-y-3">
-                  @for (a of pending(); track a.id) {
-                    <li class="rounded-xl bg-soft/60 p-3">
-                      <button type="button" class="block w-full text-left" (click)="selectedId.set(a.id)">
-                        <p class="font-semibold text-deep">{{ a.patientName }}</p>
-                        <p class="text-sm text-muted-foreground">{{ heading(a.start) }} · {{ time(a.start) }}</p>
-                      </button>
-                      <div class="mt-3 flex gap-2">
-                        <button type="button" class="btn btn-hero" (click)="setStatus(a.id, 'CONFIRMED')"><app-icon [icon]="Check" [size]="16" />Confirmer</button>
-                        <button type="button" class="btn btn-soft" (click)="setStatus(a.id, 'CANCELLED')"><app-icon [icon]="X" [size]="16" />Refuser</button>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="text-sm text-muted-foreground">Aucune demande en attente.</p>
-              }
-            </app-panel>
+            
           </aside>
         </div>
       </div>
@@ -124,7 +105,7 @@ function toCalEvent(dto: AppointmentDTO): {
   `,
 })
 export class DoctorAgendaPage implements OnInit {
-  private readonly auth = inject(AuthService);
+  private readonly doctorSpace = inject(DoctorSpaceService);
   private readonly svc = inject(AppointmentService);
 
   protected readonly Calendar = LucideCalendarDays;
@@ -147,47 +128,40 @@ export class DoctorAgendaPage implements OnInit {
   protected readonly events = computed(() =>
     this.allAppointments().filter((a) => this.showCancelled() || a.status !== 'CANCELLED')
   );
-  protected readonly pending = computed(() => this.allAppointments().filter((a) => a.status === 'PENDING'));
   protected readonly selected = computed(() => this.allAppointments().find((a) => a.id === this.selectedId()) ?? null);
 
   ngOnInit() {
     this.loadAppointments();
   }
 
-  private getDoctorId(): number | null {
-    const session = this.auth.session();
-    if (!session) return null;
-    try {
-      const payload = JSON.parse(atob(session.token.split('.')[1]));
-      const id = payload.sub ?? payload.userId ?? payload.id;
-      const n = Number(id);
-      return isNaN(n) ? null : n;
-    } catch { return null; }
-  }
-
   private loadAppointments() {
-    const doctorId = this.getDoctorId();
-    if (!doctorId) {
-      this.loading.set(false);
-      return;
-    }
     const now = new Date();
     const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const to = new Date(now.getFullYear(), now.getMonth() + 3, 0).toISOString();
-    this.svc.getByDoctor(doctorId, from, to).subscribe({
-      next: (list) => {
-        this.allAppointments.set(list.map(toCalEvent));
-        this.loading.set(false);
+    // L'ID médecin est celui de l'annuaire (Doctor.id), pas le "sub" du JWT.
+    this.doctorSpace.me().subscribe({
+      next: (profile) => {
+        this.svc.getByDoctor(profile.id, from, to).subscribe({
+          next: (list) => {
+            this.allAppointments.set(list.map(toCalEvent));
+            this.loading.set(false);
+          },
+          error: () => this.loading.set(false),
+        });
       },
       error: () => this.loading.set(false),
     });
   }
 
-  protected setStatus(id: string, status: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED') {
-    this.svc.updateStatus(Number(id), status).subscribe({
-      next: (dto) => {
-        this.allAppointments.update((l) => l.map((a) => a.id === id ? { ...a, status: dto.status } : a));
-      },
-    });
+  protected complete(id: string) {
+    this.svc.updateStatus(Number(id), 'COMPLETED').subscribe({ next: (dto) => this.applyStatus(id, dto.status) });
+  }
+
+  protected cancel(id: string) {
+    this.svc.cancel(Number(id), 'Annulé par le médecin').subscribe({ next: (dto) => this.applyStatus(id, dto.status) });
+  }
+
+  private applyStatus(id: string, status: AppointmentDTO['status']) {
+    this.allAppointments.update((l) => l.map((a) => (a.id === id ? { ...a, status } : a)));
   }
 }
