@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="white">#FFFFFFFF</color>
     <!-- Tokens officiels du design system, alignés sur ui/theme/ChatColors.kt. -->
     <color name="color_primary_navy">#FF102D63</color>
     <color name="color_primary_blue">#FF1769E8</color>
