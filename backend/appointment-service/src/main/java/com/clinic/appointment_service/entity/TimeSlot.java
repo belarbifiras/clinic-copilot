@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "time_slot")
@@ -24,7 +25,7 @@ public class TimeSlot {
 
     @NotNull
     @Column(nullable = false)
-    private Long doctorId;
+    private UUID doctorId;
 
     @Column(name = "schedule_id")
     private Long scheduleId;

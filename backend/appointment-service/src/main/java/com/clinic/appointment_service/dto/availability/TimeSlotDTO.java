@@ -1,10 +1,11 @@
 package com.clinic.appointment_service.dto.availability;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class TimeSlotDTO {
     private Long id;
-    private Long doctorId;
+    private UUID doctorId;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private String status;
@@ -12,7 +13,7 @@ public class TimeSlotDTO {
     public TimeSlotDTO() {
     }
 
-    public TimeSlotDTO(Long id, Long doctorId, LocalDateTime startTime, LocalDateTime endTime,
+    public TimeSlotDTO(Long id, UUID doctorId, LocalDateTime startTime, LocalDateTime endTime,
             String status) {
         this.id = id;
         this.doctorId = doctorId;
@@ -23,8 +24,8 @@ public class TimeSlotDTO {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public Long getDoctorId() { return doctorId; }
-    public void setDoctorId(Long doctorId) { this.doctorId = doctorId; }
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
     public LocalDateTime getStartTime() { return startTime; }
     public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }
     public LocalDateTime getEndTime() { return endTime; }

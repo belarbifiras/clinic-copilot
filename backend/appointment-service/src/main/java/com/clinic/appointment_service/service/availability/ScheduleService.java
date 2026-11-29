@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -25,7 +26,7 @@ public class ScheduleService {
         this.exceptionRepository = exceptionRepository;
     }
 
-    public ScheduleDTO createSchedule(Long doctorId, ScheduleDTO dto) {
+    public ScheduleDTO createSchedule(UUID doctorId, ScheduleDTO dto) {
         validate(doctorId, dto);
         boolean alreadyExists = scheduleRepository.findByDoctorIdAndIsActiveTrue(doctorId).stream()
                 .anyMatch(existing -> existing.getDayOfWeek() == dto.getDayOfWeek());
@@ -38,7 +39,7 @@ public class ScheduleService {
         return toDto(scheduleRepository.save(schedule));
     }
 
-    public ScheduleDTO updateSchedule(Long doctorId, ScheduleDTO dto) {
+    public ScheduleDTO updateSchedule(UUID doctorId, ScheduleDTO dto) {
         validate(doctorId, dto);
         DoctorSchedule schedule = findScheduleToUpdate(doctorId, dto);
         boolean duplicateDay = scheduleRepository.findByDoctorIdAndIsActiveTrue(doctorId).stream()
@@ -57,8 +58,8 @@ public class ScheduleService {
         return toDto(scheduleRepository.save(schedule));
     }
 
-    public AvailabilityExceptionDTO addException(Long doctorId, AvailabilityExceptionDTO dto) {
-        if (doctorId == null || doctorId <= 0 || dto == null || dto.getStartDate() == null
+    public AvailabilityExceptionDTO addException(UUID doctorId, AvailabilityExceptionDTO dto) {
+        if (doctorId == null || dto == null || dto.getStartDate() == null
                 || dto.getEndDate() == null || dto.getStartDate().isAfter(dto.getEndDate())
                 || (dto.getReason() != null && dto.getReason().isBlank())) {
             throw new IllegalArgumentException("A valid availability exception is required");
@@ -88,8 +89,8 @@ public class ScheduleService {
         exceptionRepository.deleteById(id);
     }
 
-    private void validate(Long doctorId, ScheduleDTO dto) {
-        if (doctorId == null || doctorId <= 0 || dto == null || dto.getDayOfWeek() == null
+    private void validate(UUID doctorId, ScheduleDTO dto) {
+        if (doctorId == null || dto == null || dto.getDayOfWeek() == null
                 || dto.getStartTime() == null || dto.getEndTime() == null
                 || !dto.getStartTime().isBefore(dto.getEndTime())
                 || dto.getSlotDurationMinutes() == null || dto.getSlotDurationMinutes() <= 0
@@ -99,7 +100,7 @@ public class ScheduleService {
         }
     }
 
-    private DoctorSchedule findScheduleToUpdate(Long doctorId, ScheduleDTO dto) {
+    private DoctorSchedule findScheduleToUpdate(UUID doctorId, ScheduleDTO dto) {
         if (dto.getId() != null) {
             DoctorSchedule schedule = scheduleRepository.findById(dto.getId())
                     .orElseThrow(() -> new IllegalArgumentException(
@@ -119,7 +120,7 @@ public class ScheduleService {
                                 + " and day " + dto.getDayOfWeek()));
     }
 
-    private DoctorSchedule toEntity(Long doctorId, ScheduleDTO dto) {
+    private DoctorSchedule toEntity(UUID doctorId, ScheduleDTO dto) {
         DoctorSchedule schedule = new DoctorSchedule();
         schedule.setDoctorId(doctorId);
         schedule.setDayOfWeek(dto.getDayOfWeek());

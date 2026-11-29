@@ -1,11 +1,12 @@
 package com.clinic.appointment_service.dto.appointment;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record AppointmentResponseDTO(
         Long id,
-        Long patientId,
-        Long doctorId,
+        UUID patientId,
+        UUID doctorId,
         Long timeSlotId,
         LocalDateTime startTime,
         LocalDateTime endTime,

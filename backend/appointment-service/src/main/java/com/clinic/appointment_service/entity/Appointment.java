@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -32,11 +33,11 @@ public class Appointment {
 
     @NotNull
     @Column(nullable = false)
-    private Long patientId;
+    private UUID patientId;
 
     @NotNull
     @Column(nullable = false)
-    private Long doctorId;
+    private UUID doctorId;
 
     @Column(name = "time_slot_id")
     private Long timeSlotId;

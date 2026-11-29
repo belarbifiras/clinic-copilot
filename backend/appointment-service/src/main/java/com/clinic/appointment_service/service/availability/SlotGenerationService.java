@@ -17,6 +17,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class SlotGenerationService {
@@ -36,7 +37,7 @@ public class SlotGenerationService {
 
     @Transactional(readOnly = true)
     public List<TimeSlotDTO> getSlots(
-            Long doctorId,
+            UUID doctorId,
             LocalDate date,
             String status) {
 
@@ -75,7 +76,7 @@ public class SlotGenerationService {
      * the same doctor therefore wait for the first generation transaction.
      */
     @Transactional
-    public void generateSlotsForDoctor(Long doctorId, LocalDate date) {
+    public void generateSlotsForDoctor(UUID doctorId, LocalDate date) {
 
         validateInput(doctorId, date);
 
@@ -190,7 +191,7 @@ public class SlotGenerationService {
      */
     private void handleAvailabilityException(
             List<TimeSlot> existingSlots,
-            Long doctorId,
+            UUID doctorId,
             LocalDate date) {
 
         boolean hasBookedSlots = existingSlots.stream()
@@ -246,9 +247,9 @@ public class SlotGenerationService {
         }
     }
 
-    private void validateInput(Long doctorId, LocalDate date) {
+    private void validateInput(UUID doctorId, LocalDate date) {
 
-        if (doctorId == null || doctorId <= 0 || date == null) {
+        if (doctorId == null || date == null) {
             throw new IllegalArgumentException(
                     "A valid doctorId and date are required");
         }

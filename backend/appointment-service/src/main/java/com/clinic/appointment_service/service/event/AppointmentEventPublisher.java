@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -30,7 +31,7 @@ public class AppointmentEventPublisher {
     @Value("${app.rabbitmq.routing-keys.completed}")
     private String completedKey;
 
-    public void publishBooked(Long appointmentId, Long patientId, Long doctorId, String startTime) {
+    public void publishBooked(Long appointmentId, UUID patientId, UUID doctorId, String startTime) {
         publish(bookedKey, Map.of(
                 "appointmentId", appointmentId,
                 "patientId", patientId,
@@ -51,7 +52,7 @@ public class AppointmentEventPublisher {
                 "newStart", newStart));
     }
 
-    public void publishCompleted(Long appointmentId, Long doctorId) {
+    public void publishCompleted(Long appointmentId, UUID doctorId) {
         publish(completedKey, Map.of(
                 "appointmentId", appointmentId,
                 "doctorId", doctorId));

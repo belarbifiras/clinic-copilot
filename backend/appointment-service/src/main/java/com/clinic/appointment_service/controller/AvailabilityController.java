@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/availability")
@@ -29,21 +30,21 @@ public class AvailabilityController {
     }
 
     @PostMapping("/doctors/{doctorId}/schedule")
-    public ResponseEntity<ScheduleDTO> createSchedule(@PathVariable Long doctorId,
+    public ResponseEntity<ScheduleDTO> createSchedule(@PathVariable UUID doctorId,
             @RequestBody ScheduleDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(scheduleService.createSchedule(doctorId, dto));
     }
 
     @PutMapping("/doctors/{doctorId}/schedule")
-    public ResponseEntity<ScheduleDTO> updateSchedule(@PathVariable Long doctorId,
+    public ResponseEntity<ScheduleDTO> updateSchedule(@PathVariable UUID doctorId,
             @RequestBody ScheduleDTO dto) {
         return ResponseEntity.ok(scheduleService.updateSchedule(doctorId, dto));
     }
 
     @GetMapping("/doctors/{doctorId}/slots")
     public ResponseEntity<List<TimeSlotDTO>> getSlots(
-            @PathVariable Long doctorId,
+            @PathVariable UUID doctorId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) String status) {
         return ResponseEntity.ok(slotGenerationService.getSlots(doctorId, date, status));
@@ -51,7 +52,7 @@ public class AvailabilityController {
 
     @PostMapping("/doctors/{doctorId}/exceptions")
     public ResponseEntity<AvailabilityExceptionDTO> addException(
-            @PathVariable Long doctorId,
+            @PathVariable UUID doctorId,
             @RequestBody AvailabilityExceptionDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(scheduleService.addException(doctorId, dto));

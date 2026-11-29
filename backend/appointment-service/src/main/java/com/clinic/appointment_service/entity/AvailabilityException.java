@@ -10,6 +10,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "availability_exception")
@@ -25,7 +26,7 @@ public class AvailabilityException {
 
     @NotNull
     @Column(nullable = false)
-    private Long doctorId;
+    private UUID doctorId;
 
     @NotNull
     @Column(nullable = false)

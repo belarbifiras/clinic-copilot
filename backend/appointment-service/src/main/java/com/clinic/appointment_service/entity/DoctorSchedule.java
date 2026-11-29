@@ -11,6 +11,7 @@ import lombok.Setter;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "doctor_schedule")
@@ -26,7 +27,7 @@ public class DoctorSchedule {
 
     @NotNull
     @Column(nullable = false)
-    private Long doctorId;
+    private UUID doctorId;
 
     @NotNull
     @Enumerated(EnumType.STRING)

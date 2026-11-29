@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class BookingService {
@@ -46,10 +47,8 @@ public class BookingService {
                     "patientId, doctorId and timeSlotId are required");
         }
 
-        if (dto.patientId() <= 0
-                || dto.doctorId() <= 0
-                || dto.timeSlotId() <= 0) {
-            throw new IllegalArgumentException("IDs must be positive");
+        if (dto.timeSlotId() <= 0) {
+            throw new IllegalArgumentException("timeSlotId must be positive");
         }
 
         // Lock the slot to prevent concurrent bookings.
@@ -124,9 +123,9 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public List<AppointmentResponseDTO> getByPatient(Long patientId) {
+    public List<AppointmentResponseDTO> getByPatient(UUID patientId) {
 
-        if (patientId == null || patientId <= 0) {
+        if (patientId == null) {
             throw new IllegalArgumentException(
                     "A valid patient ID is required");
         }
@@ -140,11 +139,11 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<AppointmentResponseDTO> getByDoctor(
-            Long doctorId,
+            UUID doctorId,
             LocalDateTime from,
             LocalDateTime to) {
 
-        if (doctorId == null || doctorId <= 0 || from == null || to == null) {
+        if (doctorId == null || from == null || to == null) {
             throw new IllegalArgumentException(
                     "Valid doctor ID, start date and end date are required");
         }

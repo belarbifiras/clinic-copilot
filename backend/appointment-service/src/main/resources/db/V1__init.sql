@@ -5,7 +5,7 @@
 -- Emploi du temps hebdomadaire des medecins
 CREATE TABLE doctor_schedule (
     id                   BIGSERIAL PRIMARY KEY,
-    doctor_id            BIGINT       NOT NULL,
+    doctor_id            UUID         NOT NULL,
     day_of_week          VARCHAR(10)  NOT NULL,
     start_time           TIME         NOT NULL,
     end_time             TIME         NOT NULL,
@@ -19,7 +19,7 @@ CREATE INDEX idx_doctor_schedule_doctor ON doctor_schedule(doctor_id);
 -- Exceptions de disponibilite (conges, absences)
 CREATE TABLE availability_exception (
     id          BIGSERIAL PRIMARY KEY,
-    doctor_id   BIGINT      NOT NULL,
+    doctor_id   UUID        NOT NULL,
     start_date  DATE        NOT NULL,
     end_date    DATE        NOT NULL,
     reason      VARCHAR(255),
@@ -30,7 +30,7 @@ CREATE INDEX idx_availability_exception_doctor ON availability_exception(doctor_
 -- Creneaux horaires generes
 CREATE TABLE time_slot (
     id          BIGSERIAL PRIMARY KEY,
-    doctor_id   BIGINT       NOT NULL,
+    doctor_id   UUID         NOT NULL,
     schedule_id BIGINT       REFERENCES doctor_schedule(id),
     start_time  TIMESTAMP    NOT NULL,
     end_time    TIMESTAMP    NOT NULL,
@@ -44,8 +44,8 @@ CREATE INDEX idx_time_slot_start ON time_slot(start_time);
 -- Rendez-vous
 CREATE TABLE appointment (
     id           BIGSERIAL PRIMARY KEY,
-    patient_id   BIGINT       NOT NULL,
-    doctor_id    BIGINT       NOT NULL,
+    patient_id   UUID         NOT NULL,
+    doctor_id    UUID         NOT NULL,
     time_slot_id BIGINT       UNIQUE REFERENCES time_slot(id),
     start_time   TIMESTAMP    NOT NULL,
     end_time     TIMESTAMP    NOT NULL,

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/appointments")
@@ -76,7 +77,7 @@ public class AppointmentController {
 
     @GetMapping("/patient/{patientId}")
     public ResponseEntity<List<AppointmentResponseDTO>> getByPatient(
-            @PathVariable Long patientId) {
+            @PathVariable UUID patientId) {
 
         return ResponseEntity.ok(
                 bookingService.getByPatient(patientId));
@@ -84,7 +85,7 @@ public class AppointmentController {
 
     @GetMapping("/doctor/{doctorId}")
     public ResponseEntity<List<AppointmentResponseDTO>> getByDoctor(
-            @PathVariable Long doctorId,
+            @PathVariable UUID doctorId,
             @RequestParam
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             LocalDateTime from,

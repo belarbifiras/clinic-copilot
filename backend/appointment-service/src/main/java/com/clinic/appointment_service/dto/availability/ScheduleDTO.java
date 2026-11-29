@@ -2,10 +2,11 @@ package com.clinic.appointment_service.dto.availability;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.UUID;
 
 public class ScheduleDTO {
     private Long id;
-    private Long doctorId;
+    private UUID doctorId;
     private DayOfWeek dayOfWeek;
     private LocalTime startTime;
     private LocalTime endTime;
@@ -15,7 +16,7 @@ public class ScheduleDTO {
     public ScheduleDTO() {
     }
 
-    public ScheduleDTO(Long id, Long doctorId, DayOfWeek dayOfWeek, LocalTime startTime,
+    public ScheduleDTO(Long id, UUID doctorId, DayOfWeek dayOfWeek, LocalTime startTime,
             LocalTime endTime, Integer slotDurationMinutes, Boolean isActive) {
         this.id = id;
         this.doctorId = doctorId;
@@ -28,8 +29,8 @@ public class ScheduleDTO {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
-    public Long getDoctorId() { return doctorId; }
-    public void setDoctorId(Long doctorId) { this.doctorId = doctorId; }
+    public UUID getDoctorId() { return doctorId; }
+    public void setDoctorId(UUID doctorId) { this.doctorId = doctorId; }
     public DayOfWeek getDayOfWeek() { return dayOfWeek; }
     public void setDayOfWeek(DayOfWeek dayOfWeek) { this.dayOfWeek = dayOfWeek; }
     public LocalTime getStartTime() { return startTime; }

@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
 
@@ -19,7 +20,7 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     Optional<TimeSlot> findByIdForUpdate(@Param("id") Long id);
 
     List<TimeSlot> findByDoctorIdAndStartTimeBetweenOrderByStartTimeAsc(
-            Long doctorId,
+            UUID doctorId,
             LocalDateTime start,
             LocalDateTime end);
 
@@ -36,16 +37,16 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
             ORDER BY t.startTime ASC
             """)
     List<TimeSlot> findByDoctorIdAndStartTimeRangeForUpdate(
-            @Param("doctorId") Long doctorId,
+            @Param("doctorId") UUID doctorId,
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end);
 
     List<TimeSlot> findByDoctorIdAndStatus(
-            Long doctorId,
+            UUID doctorId,
             TimeSlot.SlotStatus status);
 
     boolean existsByDoctorIdAndStartTime(
-            Long doctorId,
+            UUID doctorId,
             LocalDateTime startTime);
 
     List<TimeSlot> findByScheduleId(Long scheduleId);

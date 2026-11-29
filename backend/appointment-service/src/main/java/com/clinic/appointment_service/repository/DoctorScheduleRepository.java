@@ -9,19 +9,20 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface DoctorScheduleRepository
         extends JpaRepository<DoctorSchedule, Long> {
 
-    List<DoctorSchedule> findByDoctorIdAndIsActiveTrue(Long doctorId);
+    List<DoctorSchedule> findByDoctorIdAndIsActiveTrue(UUID doctorId);
 
-    List<DoctorSchedule> findByDoctorId(Long doctorId);
+    List<DoctorSchedule> findByDoctorId(UUID doctorId);
 
     List<DoctorSchedule> findByDoctorIdAndIsActiveTrueOrderByDayOfWeekAscStartTimeAsc(
-            Long doctorId);
+            UUID doctorId);
 
     List<DoctorSchedule> findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(
-            Long doctorId);
+            UUID doctorId);
 
     /**
      * Locks the doctor's active schedules while generating slots.
@@ -36,5 +37,5 @@ public interface DoctorScheduleRepository
             ORDER BY s.id ASC
             """)
     List<DoctorSchedule> findActiveSchedulesForDoctorForUpdate(
-            @Param("doctorId") Long doctorId);
+            @Param("doctorId") UUID doctorId);
 }

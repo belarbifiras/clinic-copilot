@@ -7,6 +7,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -22,7 +23,7 @@ public class DoctorEventConsumer {
     @RabbitListener(queues = "${app.rabbitmq.doctor-validated-queue}")
     public void onDoctorValidated(Map<String, Object> event) {
         log.info("Received doctor.validated event: {}", event);
-        Long doctorId = Long.valueOf(event.get("doctorId").toString());
+        UUID doctorId = UUID.fromString(event.get("doctorId").toString());
         // TODO: initialize a default schedule for the newly validated doctor
         log.info("Doctor {} validated - schedule initialization pending", doctorId);
     }
