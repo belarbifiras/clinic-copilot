@@ -1,9 +1,9 @@
 export function sessionEmail(): string {
   try {
     const raw = localStorage.getItem('clinic-copilot.session');
-    return raw ? ((JSON.parse(raw).email as string) ?? 'demo') : 'demo';
+    return raw ? ((JSON.parse(raw).email as string) ?? 'anonymous') : 'anonymous';
   } catch {
-    return 'demo';
+    return 'anonymous';
   }
 }
 

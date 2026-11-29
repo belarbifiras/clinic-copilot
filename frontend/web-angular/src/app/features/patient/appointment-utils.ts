@@ -1,4 +1,4 @@
-import { PatientAppointment, Doctor, SLOT_TIMES, isPrebooked, Review } from './patient.models';
+import { PatientAppointment, Doctor, SLOT_TIMES, Review } from './patient.models';
 
 export type Result = { ok: true; list: PatientAppointment[] } | { ok: false; error: string };
 export const BOOKING_WINDOW_DAYS = 14;
@@ -14,7 +14,7 @@ export function parseLocal(s: string): Date {
 }
 
 export function isSlotTaken(list: PatientAppointment[], doctorId: string, start: string, ignoreId?: string): boolean {
-  return isPrebooked(doctorId, start) || list.some((a) => a.id !== ignoreId && a.doctorId === doctorId && a.start === start && a.status !== 'annule');
+  return list.some((a) => a.id !== ignoreId && a.doctorId === doctorId && a.start === start && a.status !== 'annule');
 }
 
 export function isBookableDay(d: Date, now = new Date()): boolean {
@@ -123,19 +123,4 @@ export function downloadIcs(a: PatientAppointment, doctor: Doctor): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** 4 rendez-vous de démo relatifs à aujourd'hui : 2 à venir, 1 terminé, 1 annulé. */
-export function demoAppointments(now = new Date()): PatientAppointment[] {
-  const weekday = (offset: number) => {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + (offset >= 0 ? 1 : -1));
-    return toDateKey(d);
-  };
-  return [
-    { id: 'demo-1', doctorId: 'd-benali', start: `${weekday(2)}T10:00`, durationMin: 30, reason: 'Fièvre et fatigue depuis 3 jours', status: 'confirme' },
-    { id: 'demo-2', doctorId: 'd-mansouri', start: `${weekday(9)}T14:30`, durationMin: 30, reason: "Suivi de l'asthme", status: 'attente' },
-    { id: 'demo-3', doctorId: 'd-trabelsi', start: `${weekday(-12)}T09:30`, durationMin: 30, reason: 'Contrôle annuel', status: 'termine' },
-    { id: 'demo-4', doctorId: 'd-benali', start: `${weekday(-4)}T11:00`, durationMin: 30, reason: 'Douleurs au dos', status: 'annule', cancelReason: 'Je me sens mieux' },
-  ];
 }

@@ -47,6 +47,7 @@
     }
     },
     {
+      "id": "00000000-0000-4000-8000-000000000001",
       "username": "admin@clinic.tn",
       "email": "admin@clinic.tn",
       "firstName": "Clinic",
@@ -61,6 +62,94 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111011",
+      "username": "amira.bensalem@demo.clinic.test",
+      "email": "amira.bensalem@demo.clinic.test",
+      "firstName": "Amira",
+      "lastName": "Ben Salem",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["DOCTOR"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111012",
+      "username": "karim.trabelsi@demo.clinic.test",
+      "email": "karim.trabelsi@demo.clinic.test",
+      "firstName": "Karim",
+      "lastName": "Trabelsi",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["DOCTOR"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111013",
+      "username": "salma.gharbi@demo.clinic.test",
+      "email": "salma.gharbi@demo.clinic.test",
+      "firstName": "Salma",
+      "lastName": "Gharbi",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["DOCTOR"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111014",
+      "username": "youssef.khelifi@demo.clinic.test",
+      "email": "youssef.khelifi@demo.clinic.test",
+      "firstName": "Youssef",
+      "lastName": "Khelifi",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["DOCTOR"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111015",
+      "username": "ines.mansouri@demo.clinic.test",
+      "email": "ines.mansouri@demo.clinic.test",
+      "firstName": "Ines",
+      "lastName": "Mansouri",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["DOCTOR"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222021",
+      "username": "nadia.bensalah@demo.clinic.test",
+      "email": "nadia.bensalah@demo.clinic.test",
+      "firstName": "Nadia",
+      "lastName": "Ben Salah",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["PATIENT"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222022",
+      "username": "mehdi.kacem@demo.clinic.test",
+      "email": "mehdi.kacem@demo.clinic.test",
+      "firstName": "Mehdi",
+      "lastName": "Kacem",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["PATIENT"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222023",
+      "username": "sonia.mansour@demo.clinic.test",
+      "email": "sonia.mansour@demo.clinic.test",
+      "firstName": "Sonia",
+      "lastName": "Mansour",
+      "enabled": true,
+      "emailVerified": true,
+      "realmRoles": ["PATIENT"],
+      "credentials": [{ "type": "password", "value": "${CLINIC_DEMO_PASSWORD}", "temporary": false }]
     }
   ]
 }

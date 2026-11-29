@@ -381,7 +381,6 @@ export class MyProfilePage {
   protected readonly error = signal<string | null>(null);
   protected readonly profile = signal<MyProfile | null>(null);
 
-  // Photo de profil (locale uniquement pour le mock)
   protected readonly avatarUrl = signal<string | null>(null);
   protected readonly avatarError = signal<string | null>(null);
 

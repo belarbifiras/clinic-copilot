@@ -9,7 +9,7 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { Panel } from '../../shared/ui/panel';
 import { StatusBadge } from '../../shared/ui/status-badge';
 
-/** Adapte un AppointmentDTO backend pour l'AppointmentCalendar (qui attend format mock) */
+/** Adapte un AppointmentDTO backend au modèle affiché par le calendrier. */
 function toCalEvent(dto: AppointmentDTO): {
   id: string; doctorId: string; doctorName: string; specialty: string;
   patientId: string; patientName: string; start: string; durationMin: number;

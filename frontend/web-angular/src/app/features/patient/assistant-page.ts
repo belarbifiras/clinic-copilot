@@ -37,7 +37,6 @@ import {
 import { PatientAppointments } from './patient-appointments';
 import { AuthService } from '../../core/auth/auth.service';
 import { loadJson, saveJson, sessionEmail } from './patient-storage';
-import { DOCTORS, Doctor } from './patient.models';
 import {
   daySlots,
   formatLongDate,
@@ -864,26 +863,6 @@ export class AssistantPage {
 
     this.bookingBusy.set(true);
     this.bookingError.set(null);
-
-    // Enregistrement dynamique dans le catalogue local si absent pour affichage dans "Mes RDV"
-    if (!DOCTORS.some((d) => d.id === doc.id)) {
-      DOCTORS.push({
-        id: doc.id,
-        name: doc.displayName,
-        specialty: this.currentSpecialtyLabel() || 'Médecin spécialiste',
-        rating: 4.8,
-        reviewsCount: 42,
-        distanceKm: doc.distanceKm ?? 2.5,
-        city: doc.city ?? 'Tunis',
-        address: `${doc.city || 'Tunis'}, Tunisie`,
-        languages: ['Français', 'Arabe'],
-        verified: true,
-        fee: 60,
-        bio: 'Médecin spécialiste recommandé par Clinic Copilot.',
-        tone: 'primary',
-        online: true,
-      });
-    }
 
     const res = await this.apptSvc.book(doc.id, slot, reason);
     this.bookingBusy.set(false);

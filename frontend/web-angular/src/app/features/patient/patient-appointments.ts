@@ -1,9 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppointmentService, AppointmentDTO } from './appointment.service';
-import { DOCTORS, Doctor, PatientAppointment, AppointmentStatus } from './patient.models';
+import { DirectoryService } from '../doctors/services/directory.service';
+import { PublicDoctorDetail } from '../doctors/models/doctor.models';
+import { Doctor, PatientAppointment, AppointmentStatus } from './patient.models';
 import {
-  Result, addReview, availableSlots, bookAppointment, cancelAppointment, demoAppointments, parseLocal, rescheduleAppointment,
+  Result, addReview, availableSlots, bookAppointment, cancelAppointment, parseLocal, rescheduleAppointment,
 } from './appointment-utils';
 
 export type Outcome = { ok: true } | { ok: false; error: string };
@@ -11,10 +13,10 @@ export type Outcome = { ok: true } | { ok: false; error: string };
 function sessionKey(): string {
   try {
     const raw = localStorage.getItem('clinic-copilot.session');
-    const email = raw ? (JSON.parse(raw).email as string) : 'demo';
+    const email = raw ? (JSON.parse(raw).email as string) : 'anonymous';
     return `cc_appointments_${email}`;
   } catch {
-    return 'cc_appointments_demo';
+    return 'cc_appointments_anonymous';
   }
 }
 
@@ -39,7 +41,7 @@ function sessionKey(): string {
 function mapDtoToPatientAppointment(dto: AppointmentDTO): PatientAppointment {
   return {
     id: String(dto.id),
-    doctorId: `d-${dto.doctorId}`,
+    doctorId: String(dto.doctorId),
     start: dto.startTime ? dto.startTime.slice(0, 16) : new Date().toISOString().slice(0, 16),
     durationMin: 30,
     reason: dto.reason || 'Consultation médicale',
@@ -60,8 +62,10 @@ export class PatientAppointments {
   private readonly key = sessionKey();
   private readonly auth = inject(AuthService);
   private readonly apptHttp = inject(AppointmentService);
+  private readonly directory = inject(DirectoryService);
 
   readonly appointments = signal<PatientAppointment[]>([]);
+  private readonly doctors = signal<Record<string, Doctor>>({});
   readonly ready = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -83,10 +87,10 @@ export class PatientAppointments {
     let localList: PatientAppointment[] = [];
     try {
       const raw = localStorage.getItem(this.key);
-      localList = settle(raw ? (JSON.parse(raw) as PatientAppointment[]) : demoAppointments());
+      localList = settle(raw ? (JSON.parse(raw) as PatientAppointment[]) : []);
       this.appointments.set(localList);
     } catch {
-      localList = demoAppointments();
+      localList = [];
       this.appointments.set(localList);
     }
 
@@ -105,6 +109,10 @@ export class PatientAppointments {
             });
             this.appointments.set(settle(merged));
             try { localStorage.setItem(this.key, JSON.stringify(merged)); } catch { /* ignore */ }
+            this.loadDoctors(remoteList);
+          } else {
+            this.appointments.set([]);
+            try { localStorage.removeItem(this.key); } catch { /* ignore */ }
           }
           this.ready.set(true);
         },
@@ -129,9 +137,49 @@ export class PatientAppointments {
       return null;
     }
   }
-    getDoctor(id: string): Doctor | undefined {
-      return DOCTORS.find((d) => d.id === id);
+  getDoctor(id: string): Doctor | undefined {
+    return this.doctors()[id];
+  }
+
+  private loadDoctors(list: PatientAppointment[]): void {
+    const ids = [...new Set(list.map((a) => a.doctorId))];
+    for (const id of ids) {
+      if (this.doctors()[id]) continue;
+      this.directory.getById(id).subscribe({
+        next: (detail) => this.doctors.update((cache) => ({
+          ...cache,
+          [id]: this.mapDoctor(detail),
+        })),
+      });
     }
+  }
+
+  private mapDoctor(detail: PublicDoctorDetail): Doctor {
+    const title = detail.title ? `${detail.title} ` : '';
+    const name = `${title}${detail.firstName} ${detail.lastName}`.trim();
+    const specialty = detail.specialties.find((s) => s.primary)?.name
+      ?? detail.specialties[0]?.name
+      ?? 'Médecin';
+    return {
+      id: detail.id,
+      name,
+      specialty,
+      rating: 0,
+      reviewsCount: 0,
+      distanceKm: 0,
+      city: detail.city ?? '',
+      address: [detail.addressLine, detail.postalCode, detail.city].filter(Boolean).join(', '),
+      languages: detail.languages.map((language) => language.name).filter(
+        (language): language is 'Français' | 'Arabe' | 'Anglais' =>
+          language === 'Français' || language === 'Arabe' || language === 'Anglais',
+      ),
+      verified: false,
+      fee: 0,
+      bio: detail.bio ?? '',
+      tone: 'primary',
+      online: false,
+    };
+  }
 
   slotsFor(doctorId: string, day: Date, ignoreId?: string): string[] {
     return availableSlots(this.appointments(), doctorId, day, new Date(), ignoreId);
@@ -145,8 +193,7 @@ export class PatientAppointments {
     try { localStorage.setItem(this.key, JSON.stringify(r.list)); } catch { /* ignore */ }
     return { ok: true };
   }
-    // TODO: envoyer la réservation au backend. Il faut l'UUID réel du médecin et un
-  // timeSlotId réel ; les médecins de démonstration (DOCTORS) n'en ont pas.
+  // TODO: envoyer la réservation au backend avec un timeSlotId réel.
   book(doctorId: string, start: string, reason: string): Promise<Outcome> {
     return this.commit((l) => bookAppointment(l, { id: crypto.randomUUID(), doctorId, start, reason }));
   }

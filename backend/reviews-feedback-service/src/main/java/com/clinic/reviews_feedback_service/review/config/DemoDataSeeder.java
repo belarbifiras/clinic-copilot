@@ -14,7 +14,7 @@ import com.clinic.reviews_feedback_service.review.repository.ReviewRepository;
 
 /** Seeds demo reviews when the reviews table is empty. */
 @Component
-@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
     private final ReviewRepository reviewRepository;

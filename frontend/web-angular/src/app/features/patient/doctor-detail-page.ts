@@ -1,4 +1,4 @@
-import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -12,8 +12,10 @@ import { DoctorAvatar, MiniCalendar, RatingStars } from './doctor-bits';
 import { Modal } from './overlays';
 import { PatientAppointments } from './patient-appointments';
 import { Toasts } from './toasts';
-import { DOCTORS, SAMPLE_REVIEWS } from './patient.models';
+import { Doctor } from './patient.models';
 import { daySlots, formatLongDate, isBookableDay, nextAvailable, parseLocal } from './appointment-utils';
+import { DirectoryService } from '../doctors/services/directory.service';
+import { PublicDoctorDetail } from '../doctors/models/doctor.models';
 
 @Component({
   selector: 'app-doctor-detail-page',
@@ -75,15 +77,7 @@ import { daySlots, formatLongDate, isBookableDay, nextAvailable, parseLocal } fr
               </div>
 
               <app-panel title="Avis récents">
-                <ul class="space-y-4">
-                  @for (r of reviews; track r.author) {
-                    <li class="rounded-xl bg-soft/60 p-4">
-                      <div class="flex items-center justify-between gap-2"><span class="font-semibold text-deep">{{ r.author }}</span><span class="text-xs text-muted-foreground">{{ r.date }}</span></div>
-                      <app-rating-stars [value]="r.rating" />
-                      <p class="mt-1 text-sm text-muted-foreground">{{ r.text }}</p>
-                    </li>
-                  }
-                </ul>
+                <p class="text-sm text-muted-foreground">Aucun avis disponible pour le moment.</p>
               </app-panel>
             </div>
 
@@ -142,8 +136,10 @@ import { daySlots, formatLongDate, isBookableDay, nextAvailable, parseLocal } fr
               </div>
             }
           </app-modal>
+        } @else if (loadingDoctor()) {
+          <p class="rounded-2xl bg-card p-8 text-center text-muted-foreground">Chargement du profil…</p>
         } @else {
-          <p class="rounded-2xl bg-card p-8 text-center text-muted-foreground">Ce médecin est introuvable.</p>
+          <p class="rounded-2xl bg-card p-8 text-center text-muted-foreground">{{ doctorError() ?? 'Ce médecin est introuvable.' }}</p>
         }
       </div>
     </div>
@@ -153,6 +149,7 @@ export class DoctorDetailPage {
   private readonly route = inject(ActivatedRoute);
   private readonly svc = inject(PatientAppointments);
   private readonly toasts = inject(Toasts);
+  private readonly directory = inject(DirectoryService);
 
   protected readonly Back = LucideArrowLeft;
   protected readonly Badge = LucideBadgeCheck;
@@ -164,12 +161,14 @@ export class DoctorDetailPage {
   protected readonly Check = LucideCircleCheck;
   protected readonly Shield = LucideShieldAlert;
   protected readonly Alert = LucideCircleAlert;
-  protected readonly reviews = SAMPLE_REVIEWS;
+  protected readonly reviews: { author: string; rating: number; text: string; date: string }[] = [];
   protected readonly fmt = formatLongDate;
   protected readonly isDisabled = (d: Date) => !isBookableDay(d);
 
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
-  protected readonly doctor = computed(() => DOCTORS.find((d) => d.id === this.id()));
+  protected readonly doctor = signal<Doctor | null>(null);
+  protected readonly loadingDoctor = signal(true);
+  protected readonly doctorError = signal<string | null>(null);
 
   protected readonly day = signal<Date | null>(null);
   protected readonly selectedDay = computed(() => {
@@ -194,9 +193,52 @@ export class DoctorDetailPage {
   protected readonly done = signal(false);
 
   constructor() {
+    effect(() => {
+      const id = this.id();
+      if (!id) return;
+      this.loadingDoctor.set(true);
+      this.doctorError.set(null);
+      this.directory.getById(id).subscribe({
+        next: (detail) => {
+          this.doctor.set(this.mapDoctor(detail));
+          this.loadingDoctor.set(false);
+        },
+        error: () => {
+          this.doctor.set(null);
+          this.doctorError.set('Impossible de charger le profil de ce médecin.');
+          this.loadingDoctor.set(false);
+        },
+      });
+    });
     afterNextRender(() => {
       if (this.route.snapshot.fragment === 'reserver') setTimeout(() => this.scrollToBooking(), 100);
     });
+  }
+
+  private mapDoctor(detail: PublicDoctorDetail): Doctor {
+    const title = detail.title ? `${detail.title} ` : '';
+    const specialty = detail.specialties.find((item) => item.primary)?.name
+      ?? detail.specialties[0]?.name
+      ?? 'Médecin';
+    return {
+      id: detail.id,
+      name: `${title}${detail.firstName} ${detail.lastName}`.trim(),
+      specialty,
+      rating: 0,
+      reviewsCount: 0,
+      distanceKm: 0,
+      city: detail.city ?? '',
+      address: [detail.addressLine, detail.postalCode, detail.city].filter(Boolean).join(', '),
+      languages: detail.languages.map((language) => language.name).filter(
+        (language): language is 'Français' | 'Arabe' | 'Anglais' =>
+          language === 'Français' || language === 'Arabe' || language === 'Anglais',
+      ),
+      verified: false,
+      fee: 0,
+      bio: detail.bio ?? '',
+      tone: 'primary',
+      online: false,
+    };
   }
 
   protected scrollToBooking(): void {

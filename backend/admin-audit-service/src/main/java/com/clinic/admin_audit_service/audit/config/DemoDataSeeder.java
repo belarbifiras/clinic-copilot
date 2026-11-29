@@ -13,7 +13,7 @@ import com.clinic.admin_audit_service.audit.repository.AuditLogRepository;
 
 /** Seeds initial audit log entries when the audit_logs table is empty. */
 @Component
-@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
     private final AuditLogRepository auditLogRepository;

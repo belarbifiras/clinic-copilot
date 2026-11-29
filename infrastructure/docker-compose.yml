@@ -80,6 +80,7 @@ services:
       KC_HOSTNAME: http://localhost:8180
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
       CLINIC_ADMIN_PASSWORD: ${CLINIC_ADMIN_PASSWORD}
+      CLINIC_DEMO_PASSWORD: ${CLINIC_DEMO_PASSWORD:-${CLINIC_ADMIN_PASSWORD}}
     ports:
       - "8180:8080"
     volumes:
@@ -227,6 +228,7 @@ services:
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/clinic/protocol/openid-connect/certs
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
       APP_INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme-internal-key}
+      APP_SEED_ENABLED: "true"
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
       JAVA_TOOL_OPTIONS: -Xmx256m
@@ -249,6 +251,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_URL: jdbc:postgresql://postgres:5432/clinic_patients
       SERVER_PORT: 8090
+      APP_SEED_ENABLED: "true"
       KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/clinic
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/clinic/protocol/openid-connect/certs
       EUREKA_URL: http://eureka-server:8761/eureka
@@ -273,6 +276,7 @@ services:
       DIPLOMAS_DIR: /app/data/diplomas
       IDENTITY_SERVICE_URL: http://identity-profile-service:8081
       APP_INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme-internal-key}
+      APP_SEED_ENABLED: "true"
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
@@ -300,6 +304,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-guest}
+      APP_SEED_ENABLED: "true"
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
@@ -371,6 +376,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-guest}
+      APP_SEED_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy
@@ -392,6 +398,7 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
+      APP_SEED_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy
@@ -412,6 +419,7 @@ services:
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
       APP_INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme-internal-key}
+      APP_SEED_ENABLED: "true"
     depends_on:
       postgres:
         condition: service_healthy

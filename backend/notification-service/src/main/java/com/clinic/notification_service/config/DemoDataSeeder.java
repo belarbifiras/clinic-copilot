@@ -12,7 +12,7 @@ import com.clinic.notification_service.repository.NotificationRepository;
 
 /** Seeds demo notifications when the notifications table is empty. */
 @Component
-@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
     private final NotificationRepository notificationRepository;
@@ -28,10 +28,18 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
 
         notificationRepository.saveAll(List.of(
-                build("seed-patient-1", "APPOINTMENT_CONFIRMED", "Rendez-vous confirmé",
-                        "Votre consultation avec Dr. Amira Ben Salem est confirmée.", "seed-appt-1", false),
-                build("seed-patient-1", "REMINDER", "Rappel de consultation",
-                        "N'oubliez pas d'apporter vos dernières analyses médicales.", "seed-appt-1", true)
+                build("22222222-2222-4222-8222-222222222021", "APPOINTMENT_CONFIRMED", "Rendez-vous confirmé",
+                        "Votre consultation avec Dr. Amira Ben Salem est confirmée.", "demo-appointment-1", false),
+                build("22222222-2222-4222-8222-222222222021", "REMINDER", "Rappel de consultation",
+                        "N'oubliez pas d'apporter vos dernières analyses médicales.", "demo-appointment-1", true),
+                build("22222222-2222-4222-8222-222222222022", "APPOINTMENT_CONFIRMED", "Rendez-vous confirmé",
+                        "Votre consultation avec Dr. Karim Trabelsi est confirmée.", "demo-appointment-2", false),
+                build("22222222-2222-4222-8222-222222222022", "REMINDER", "Préparez votre consultation",
+                        "Pensez à apporter les documents utiles à votre rendez-vous.", "demo-appointment-2", false),
+                build("22222222-2222-4222-8222-222222222023", "APPOINTMENT_CONFIRMED", "Rendez-vous confirmé",
+                        "Votre consultation avec Dr. Salma Gharbi est confirmée.", "demo-appointment-3", false),
+                build("22222222-2222-4222-8222-222222222023", "REMINDER", "Rappel de consultation",
+                        "Votre rendez-vous approche. Consultez votre agenda pour les détails.", "demo-appointment-3", true)
         ));
     }
 
