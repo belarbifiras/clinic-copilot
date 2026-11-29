@@ -22,17 +22,26 @@ interface PatientSummary {
   note: string;
 }
 
+interface Vitals {
+  sys: number;
+  dia: number;
+  hr: number;
+  weight: number;
+}
+
 interface PatientExtra {
-  blood: string;
-  sinceDays: number;
   tags: string[];
-  vitals: { date: string; sys: number; dia: number; bpm: number }[];
+  allergies: string[];
+  bloodType: string;
+  sinceDays: number;
+  vitals: Vitals[];
 }
 
 const EMPTY_EXTRA: PatientExtra = {
-  blood: '—',
-  sinceDays: 0,
   tags: [],
+  allergies: [],
+  bloodType: '—',
+  sinceDays: 0,
   vitals: [],
 };
 
