@@ -18,15 +18,23 @@ function sessionKey(): string {
   }
 }
 
-function backendToFrontendStatus(status: string): AppointmentStatus {
-  switch (status?.toUpperCase()) {
-    case 'CONFIRMED': return 'confirme';
-    case 'PENDING': return 'attente';
-    case 'COMPLETED': return 'termine';
-    case 'CANCELLED': return 'annule';
-    default: return 'confirme';
+  function backendToFrontendStatus(status: string): AppointmentStatus {
+    switch (status?.toUpperCase()) {
+      case 'BOOKED':
+      case 'RESCHEDULED':
+        return 'confirme';
+
+      case 'COMPLETED':
+      case 'NO_SHOW':
+        return 'termine';
+
+      case 'CANCELLED':
+        return 'annule';
+
+      default:
+        return 'attente';
+    }
   }
-}
 
 function mapDtoToPatientAppointment(dto: AppointmentDTO): PatientAppointment {
   return {
@@ -109,20 +117,21 @@ export class PatientAppointments {
     }
   }
 
-  private extractUserId(token: string): number | null {
+  private extractUserId(token: string): string | null {
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       const id = payload.sub ?? payload.userId ?? payload.id;
-      const n = Number(id);
-      return isNaN(n) ? null : n;
+
+      return typeof id === 'string' && id.trim().length > 0
+        ? id
+        : null;
     } catch {
       return null;
     }
   }
-
-  getDoctor(id: string): Doctor | undefined {
-    return DOCTORS.find((d) => d.id === id);
-  }
+    getDoctor(id: string): Doctor | undefined {
+      return DOCTORS.find((d) => d.id === id);
+    }
 
   slotsFor(doctorId: string, day: Date, ignoreId?: string): string[] {
     return availableSlots(this.appointments(), doctorId, day, new Date(), ignoreId);

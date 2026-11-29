@@ -5,18 +5,18 @@ import { API_BASE_URL } from '../../core/api.config';
 
 export interface AppointmentDTO {
   id: number;
-  patientId: number;
-  doctorId: number;
+  patientId: string;  // UUID
+  doctorId: string;   // UUID
   timeSlotId: number;
   startTime: string;
   endTime: string;
-  status: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+  status: 'BOOKED' | 'CANCELLED' | 'RESCHEDULED' | 'COMPLETED' | 'NO_SHOW';
   reason: string;
 }
 
 export interface BookAppointmentDTO {
-  patientId: number;
-  doctorId: number;
+  patientId: string;
+  doctorId: string;
   timeSlotId: number;
 }
 
