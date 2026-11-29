@@ -25,6 +25,12 @@ spring:
               predicates:
                 - Path=/api/admin/**
 
+            # Keycloak (OIDC token / realms)
+            - id: keycloak-realms
+              uri: ${KEYCLOAK_URL:http://localhost:8180}
+              predicates:
+                - Path=/realms/**
+
             # Identity & Users
             - id: identity-auth
               uri: ${IDENTITY_SERVICE_URL:${IDENTITY_URL:http://localhost:8081}}
@@ -94,7 +100,7 @@ spring:
             - id: medical-records
               uri: ${MEDICAL_RECORDS_URL:http://localhost:8086}
               predicates:
-                - Path=/api/v1/consultations/**,/api/v1/medications/**
+                - Path=/api/v1/consultations/**,/api/v1/patients/**,/api/v1/medication-plans/**,/api/v1/medication-items/**
 
             # Annuaire des médecins
             - id: doctor-directory-public
@@ -116,7 +122,8 @@ spring:
               uri: ${DOCTOR_DIRECTORY_URL:${DOCTOR_URL:http://localhost:8082}}
               predicates:
                 - Path=/api/doctors/**
-                        # Assistant IA (triage)
+
+            # Assistant IA (triage)
             - id: ai-assessment
               uri: lb://ai-assessment-service
               predicates:

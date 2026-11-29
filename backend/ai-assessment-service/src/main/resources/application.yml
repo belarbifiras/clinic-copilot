@@ -13,7 +13,7 @@ spring:
     enabled: true
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8083}
 
 management:
   endpoints:

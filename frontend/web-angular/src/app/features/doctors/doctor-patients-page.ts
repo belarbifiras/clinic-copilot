@@ -1,20 +1,43 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   LucideCalendarDays, LucideClock, LucideHeartPulse, LucideLayoutGrid, LucideList, LucideMessageCircle,
   LucidePhone, LucideSearch, LucideUserPlus, LucideUsers, LucideX,
 } from '@lucide/angular';
-import { dayHeading, initials, timeLabel } from '../../core/mock/format';
-import { MockStore } from '../../core/mock/mock-store';
-import { Appointment, MockPatient } from '../../core/mock/mock.models';
-import { EMPTY_EXTRA, PATIENT_EXTRAS, PatientExtra } from '../../core/mock/patient-extras';
+import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
+import { Appointment } from '../../shared/models/calendar.models';
+import { AppointmentService } from '../patient/appointment.service';
+import { DoctorSpaceService } from './doctor-space.service';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { StatusBadge } from '../../shared/ui/status-badge';
 
+interface PatientSummary {
+  id: string;
+  name: string;
+  age: number;
+  phone: string;
+  lastVisit: string;
+  note: string;
+}
+
+interface PatientExtra {
+  blood: string;
+  sinceDays: number;
+  tags: string[];
+  vitals: { date: string; sys: number; dia: number; bpm: number }[];
+}
+
+const EMPTY_EXTRA: PatientExtra = {
+  blood: '—',
+  sinceDays: 0,
+  tags: [],
+  vitals: [],
+};
+
 interface Row {
-  p: MockPatient;
+  p: PatientSummary;
   x: PatientExtra;
   next: Appointment | null;
   days: number;
@@ -281,8 +304,56 @@ const PALETTES = [
     }
   `,
 })
-export class DoctorPatientsPage {
-  private readonly store = inject(MockStore);
+export class DoctorPatientsPage implements OnInit {
+  private readonly doctorSpace = inject(DoctorSpaceService);
+  private readonly appointmentService = inject(AppointmentService);
+  private readonly doctorAppointments = signal<Appointment[]>([]);
+  private readonly doctorPatients = signal<PatientSummary[]>([]);
+
+  ngOnInit() {
+    this.doctorSpace.me().subscribe({
+      next: (profile) => {
+        const numericId = Number(profile?.id);
+        if (!Number.isFinite(numericId)) return;
+        const from = new Date(Date.now() - 180 * 86400000).toISOString();
+        const to = new Date(Date.now() + 180 * 86400000).toISOString();
+        this.appointmentService.getByDoctor(numericId, from, to).subscribe((list) => {
+          const doctorName = `${profile.firstName} ${profile.lastName}`.trim();
+          const mapped: Appointment[] = list.map((a) => ({
+            id: String(a.id),
+            doctorId: String(a.doctorId),
+            doctorName,
+            specialty: profile.specialties?.[0]?.name ?? '',
+            patientId: String(a.patientId),
+            patientName: `Patient #${a.patientId}`,
+            start: a.startTime,
+            durationMin: Math.max(15, Math.round((new Date(a.endTime).getTime() - new Date(a.startTime).getTime()) / 60000)),
+            reason: a.reason ?? 'Consultation',
+            mode: 'CABINET',
+            status: a.status,
+          }));
+          this.doctorAppointments.set(mapped);
+
+          const byPatient = new Map<string, PatientSummary>();
+          for (const a of mapped) {
+            const existing = byPatient.get(a.patientId);
+            if (!existing || a.start > existing.lastVisit) {
+              byPatient.set(a.patientId, {
+                id: a.patientId,
+                name: a.patientName,
+                age: 0,
+                phone: '—',
+                lastVisit: a.start,
+                note: a.reason,
+              });
+            }
+          }
+          this.doctorPatients.set([...byPatient.values()]);
+        });
+      },
+      error: () => { /* aucun profil médecin trouvé */ },
+    });
+  }
 
   protected readonly Search = LucideSearch;
   protected readonly Grid = LucideLayoutGrid;
@@ -318,15 +389,15 @@ export class DoctorPatientsPage {
   private readonly all = computed<Row[]>(() => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
-    const appointments = this.store.doctorAppointments();
-    return this.store.doctorPatients().map((p) => {
+    const appointments = this.doctorAppointments();
+    return this.doctorPatients().map((p) => {
       const next =
         appointments
           .filter((a) => a.patientId === p.id && (a.status === 'CONFIRMED' || a.status === 'PENDING') && new Date(a.start) >= startOfToday)
           .sort((x, y) => x.start.localeCompare(y.start))[0] ?? null;
       return {
         p,
-        x: PATIENT_EXTRAS[p.id] ?? EMPTY_EXTRA,
+        x: EMPTY_EXTRA,
         next,
         days: Math.floor((Date.now() - new Date(p.lastVisit).getTime()) / 86400000),
       };
@@ -364,7 +435,7 @@ export class DoctorPatientsPage {
   });
   protected readonly patientAppointments = computed(() => {
     const id = this.selectedId();
-    return this.store.doctorAppointments().filter((a) => a.patientId === id).sort((x, y) => y.start.localeCompare(x.start));
+    return this.doctorAppointments().filter((a) => a.patientId === id).sort((x, y) => y.start.localeCompare(x.start));
   });
 
   protected readonly spark = computed(() => {

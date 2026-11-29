@@ -2,7 +2,10 @@ package com.clinic.copilot.feature.triage.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.clinic.copilot.core.data.ClinicLocalDatabase
+import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.network.ClinicApiService
+import com.clinic.copilot.core.network.TriageAnswerRequest
+import com.clinic.copilot.core.network.TriageStartRequest
 import com.clinic.copilot.feature.triage.domain.NiveauSeverite
 import com.clinic.copilot.feature.triage.domain.TriageMessage
 import com.clinic.copilot.feature.triage.domain.TriageRole
@@ -30,18 +33,20 @@ data class TriageUiState(
  */
 @HiltViewModel
 class TriageViewModel @Inject constructor(
-    private val database: ClinicLocalDatabase,
+    private val repository: ClinicRepository,
+    private val api: ClinicApiService,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TriageUiState())
     val uiState: StateFlow<TriageUiState> = _uiState.asStateFlow()
 
-    // Gestion d'état de l'arbre décisionnel
     private var etapeDiscussion = 0
     private var symptomePrincipal = ""
+    private var activeSessionId: String? = null
+    private var pendingQuestionId: String? = null
 
     init {
-        val prenom = database.currentUser.value?.prenom ?: "Thomas"
+        val prenom = repository.prenomUtilisateur()
         val accueil = iaMessage(
             contenu = "Bonjour $prenom ! Je suis votre Copilot santé certifié HDS. Décrivez-moi vos symptômes ou choisissez une situation fréquente pour démarrer l'évaluation clinique.",
             suggestions = listOf(
@@ -71,8 +76,41 @@ class TriageViewModel @Inject constructor(
         _uiState.update { it.copy(messages = it.messages + msgUtilisateur, saisie = "", isTyping = true) }
 
         viewModelScope.launch {
-            delay(800) // simulation de réflexion IA
-            val reponse = traiterReponseIA(texte)
+            val reponse = try {
+                val session = if (activeSessionId == null) {
+                    api.startTriage(TriageStartRequest(symptomsText = texte))
+                } else if (pendingQuestionId != null) {
+                    api.answerTriage(
+                        id = activeSessionId!!,
+                        request = TriageAnswerRequest(questionId = pendingQuestionId!!, answer = texte),
+                    )
+                } else {
+                    api.startTriage(TriageStartRequest(symptomsText = texte))
+                }
+                activeSessionId = session.id
+                pendingQuestionId = session.nextQuestion?.id
+                val nextQ = session.nextQuestion
+                if (nextQ != null) {
+                    iaMessage(
+                        contenu = nextQ.text,
+                        suggestions = nextQ.options,
+                    )
+                } else {
+                    val severite = when (session.urgencyLevel?.uppercase()) {
+                        "EMERGENCY", "HIGH" -> NiveauSeverite.CRITIQUE
+                        "MODERATE", "MEDIUM" -> NiveauSeverite.MODERE
+                        else -> NiveauSeverite.ROUTINIER
+                    }
+                    iaMessage(
+                        contenu = session.advice ?: session.summary ?: "Évaluation terminée.",
+                        severite = severite,
+                        orientationSpecialite = session.recommendedSpecialty,
+                    )
+                }
+            } catch (_: Exception) {
+                delay(400)
+                traiterReponseIA(texte)
+            }
             _uiState.update {
                 it.copy(
                     messages = it.messages + reponse,

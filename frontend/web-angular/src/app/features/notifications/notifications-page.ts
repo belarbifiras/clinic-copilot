@@ -1,6 +1,6 @@
-﻿import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { LucideBell, LucideCalendarDays, LucideFileText, LucideStar } from '@lucide/angular';
-import { shortDate, timeLabel } from '../../core/mock/format';
+import { shortDate, timeLabel } from '../../shared/utils/format';
 import { NotificationItem, NotificationService } from './notification.service';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';

@@ -2,9 +2,9 @@ package com.clinic.copilot.feature.home.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.clinic.copilot.core.data.ClinicLocalDatabase
-import com.clinic.copilot.core.data.LocalNotification
-import com.clinic.copilot.core.data.StatutRdv
+import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.model.LocalNotification
+import com.clinic.copilot.core.model.StatutRdv
 import com.clinic.copilot.feature.home.domain.HomeData
 import com.clinic.copilot.feature.home.domain.MedicamentJour
 import com.clinic.copilot.feature.home.domain.ProchainRdv
@@ -31,7 +31,7 @@ data class HomeUiState(
  */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val database: ClinicLocalDatabase,
+    private val repository: ClinicRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -40,12 +40,12 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(
-                database.currentUser,
-                database.rendezVous,
-                database.traitements,
-                database.notifications,
-            ) { user, rdvs, traites, notifs ->
-                val prenom = user?.prenom ?: "Patient"
+                repository.patientProfile,
+                repository.rendezVous,
+                repository.traitements,
+                repository.notifications,
+            ) { _, rdvs, traites, notifs ->
+                val prenom = repository.prenomUtilisateur()
 
                 val prochain = rdvs.firstOrNull { it.statut == StatutRdv.A_VENIR }?.let { rdv ->
                     ProchainRdv(
@@ -96,20 +96,20 @@ class HomeViewModel @Inject constructor(
     }
 
     fun validerPriseMedicament(nom: String) {
-        val traitement = database.traitements.value.firstOrNull { it.nom == nom }
+        val traitement = repository.traitements.value.firstOrNull { it.nom == nom }
         if (traitement != null) {
-            database.validerPriseMedicament(traitement.id)
+            repository.validerPriseMedicament(traitement.id)
         }
     }
 
     fun toggleNotificationsDialog(afficher: Boolean) {
         _uiState.update { it.copy(showNotificationsDialog = afficher) }
         if (!afficher) {
-            database.toutMarquerNotificationsCommeLues()
+            viewModelScope.launch { repository.toutMarquerNotificationsLues() }
         }
     }
 
     fun marquerNotificationLue(id: String) {
-        database.marquerNotificationCommeLue(id)
+        viewModelScope.launch { repository.marquerNotificationLue(id) }
     }
 }

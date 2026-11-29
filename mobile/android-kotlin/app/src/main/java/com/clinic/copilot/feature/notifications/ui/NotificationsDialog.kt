@@ -38,8 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.clinic.copilot.core.data.LocalNotification
-import com.clinic.copilot.core.data.NotificationType
+import com.clinic.copilot.core.model.LocalNotification
+import com.clinic.copilot.core.model.NotificationType
 import com.clinic.copilot.ui.theme.ChatColors
 
 /**

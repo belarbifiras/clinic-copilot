@@ -1,8 +1,8 @@
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideFlag, LucideSearch } from '@lucide/angular';
-import { dayHeading, initials, timeLabel } from '../../core/mock/format';
-import { avatarGradient } from '../../core/mock/palette';
+import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
+import { avatarGradient } from '../../shared/utils/palette';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { StarRating } from '../reviews/star-rating';

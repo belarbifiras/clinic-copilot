@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight, LucideBell, LucideCalendarDays, LucideClock, LucideMessageCircle, LucideShieldCheck,
 } from '@lucide/angular';
-import { dayHeading, initials, timeLabel } from '../../core/mock/format';
+import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../notifications/notification.service';
 import { PatientAppointments } from './patient-appointments';

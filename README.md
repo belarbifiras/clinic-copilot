@@ -120,16 +120,18 @@ Ports internes des microservices (accessibles seulement entre conteneurs) :
 | Service | Port | Base de données |
 |---|---|---|
 | api-gateway | 8080 | aucune |
+| eureka-server | 8761 | aucune |
+| config-server | 8888 | aucune |
 | identity-profile-service | 8081 | clinic_identity |
 | patient-profile-service | 8090 | clinic_patients |
 | doctor-directory-service | 8082 | clinic_doctors |
-| appointment-service | 8083 | clinic_appointments |
-| ai-assessment-service | 8084 | clinic_ai |
-| chat-service | 8085 | clinic_chat |
+| ai-assessment-service | 8083 | clinic_ai |
+| appointment-service | 8084 | clinic_appointments |
 | medical-records-service | 8086 | clinic_records |
 | notification-service | 8087 | clinic_notifications |
 | reviews-feedback-service | 8088 | clinic_reviews |
 | admin-audit-service | 8089 | clinic_admin |
+| chat-service | 3000 | clinic_chat (MongoDB) |
 
 Chaque service possède **sa propre base**. Les services ne partagent jamais de tables : ils communiquent par API ou par événements RabbitMQ.
 

@@ -1,11 +1,9 @@
-﻿import { DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideCornerDownRight, LucideQuote, LucideSearch } from '@lucide/angular';
-import { initials, shortDate } from '../../core/mock/format';
-import { MockStore } from '../../core/mock/mock-store';
-import { MockReview } from '../../core/mock/mock.models';
-import { avatarGradient } from '../../core/mock/palette';
+import { initials, shortDate } from '../../shared/utils/format';
+import { avatarGradient } from '../../shared/utils/palette';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { StarRating } from '../reviews/star-rating';
@@ -13,6 +11,16 @@ import { ReviewsService } from '../reviews/reviews.service';
 import { DoctorSpaceService } from './doctor-space.service';
 
 type Sort = 'recent' | 'best' | 'worst';
+
+interface DoctorReviewRow {
+  id: string;
+  doctorName: string;
+  rating: number;
+  comment: string;
+  authorName: string;
+  at: string;
+  status: 'PUBLISHED';
+}
 
 @Component({
   selector: 'app-doctor-reviews-page',
@@ -143,7 +151,6 @@ type Sort = 'recent' | 'best' | 'worst';
   `,
 })
 export class DoctorReviewsPage implements OnInit {
-  private readonly store = inject(MockStore);
   private readonly doctorSpace = inject(DoctorSpaceService);
   private readonly reviewsService = inject(ReviewsService);
 
@@ -163,7 +170,7 @@ export class DoctorReviewsPage implements OnInit {
   protected readonly replyOpen = signal<string | null>(null);
   protected readonly replyDraft = signal('');
 
-  private readonly liveReviews = signal<MockReview[] | null>(null);
+  private readonly liveReviews = signal<DoctorReviewRow[]>([]);
 
   ngOnInit() {
     this.doctorSpace.me().subscribe({
@@ -171,28 +178,26 @@ export class DoctorReviewsPage implements OnInit {
         if (!profile?.id) return;
         this.reviewsService.list(profile.id, 0, 50).subscribe({
           next: (res) => {
-            if (res?.content && res.content.length > 0) {
-              const doctorFullName = `${profile.firstName} ${profile.lastName}`.trim();
-              const mapped: MockReview[] = res.content.map((r) => ({
-                id: r.id,
-                doctorName: doctorFullName,
-                rating: r.rating,
-                comment: r.comment ?? '',
-                authorName: r.authorName,
-                at: r.createdAt,
-                status: 'PUBLISHED' as const,
-              }));
-              this.liveReviews.set(mapped);
-            }
+            const doctorFullName = `${profile.firstName} ${profile.lastName}`.trim();
+            const mapped: DoctorReviewRow[] = (res?.content ?? []).map((r) => ({
+              id: r.id,
+              doctorName: doctorFullName,
+              rating: r.rating,
+              comment: r.comment ?? '',
+              authorName: r.authorName,
+              at: r.createdAt,
+              status: 'PUBLISHED' as const,
+            }));
+            this.liveReviews.set(mapped);
           },
-          error: () => { /* fallback to mock */ }
+          error: () => { this.liveReviews.set([]); }
         });
       },
-      error: () => { /* fallback to mock */ }
+      error: () => { this.liveReviews.set([]); }
     });
   }
 
-  private readonly reviews = computed(() => this.liveReviews() ?? this.store.doctorReviews());
+  private readonly reviews = this.liveReviews;
   protected readonly total = computed(() => this.reviews().length);
   protected readonly average = computed(() => {
     const l = this.reviews();
@@ -227,7 +232,7 @@ export class DoctorReviewsPage implements OnInit {
     const t = this.total();
     return t ? (this.count(star) * 100) / t : 0;
   }
-  protected isRecent(r: MockReview): boolean {
+  protected isRecent(r: DoctorReviewRow): boolean {
     return Date.now() - new Date(r.at).getTime() <= 7 * 86400000;
   }
   protected toggleStar(star: number) {
@@ -237,7 +242,7 @@ export class DoctorReviewsPage implements OnInit {
     this.starFilter.set(null);
     this.query.set('');
   }
-  protected openReply(r: MockReview) {
+  protected openReply(r: DoctorReviewRow) {
     this.replyOpen.set(r.id);
     this.replyDraft.set(this.replies()[r.id] ?? '');
   }

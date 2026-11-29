@@ -17,14 +17,16 @@ Les routes sont évaluées dans l'ordre : les plus spécifiques passent avant le
 | 1 | `/api/admin/reviews/**` | reviews-feedback-service | 8088 | `REVIEWS_SERVICE_URL` |
 | 2 | `/api/admin/audit/**` | admin-audit-service | 8089 | `ADMIN_AUDIT_URL` |
 | 3 | `/api/admin/**` | doctor-directory-service | 8082 | `DOCTOR_DIRECTORY_URL` |
-| 4 | `/api/auth/**`, `/api/users/**` | identity-profile-service | 8081 | `IDENTITY_SERVICE_URL` |
-| 5 | `/api/patient-profiles/**` | patient-profile-service | 8090 | `PATIENT_PROFILE_URL` |
-| 6 | `/api/reviews/**`, `/api/doctors/{id}/reviews`, `/api/doctors/{id}/rating` | reviews-feedback-service | 8088 | `REVIEWS_SERVICE_URL` |
-| 7 | `/api/availability/**`, `/api/appointments/**` | appointment-service | 8084 | `APPOINTMENT_SERVICE_URL` |
-| 8 | `/api/v1/consultations/**`, `/api/v1/medications/**` | medical-records-service | 8086 | `MEDICAL_RECORDS_URL` |
-| 9 | `/api/doctors/**`, `/api/specialties/**`, `/api/languages/**`, `/api/directory/**` | doctor-directory-service | 8082 | `DOCTOR_DIRECTORY_URL` |
-
-Pas encore routés (en cours de développement) : ai-assessment, chat, notification.
+| 4 | `/realms/**` | keycloak | 8080 (8180 host) | `KEYCLOAK_URL` |
+| 5 | `/api/auth/**`, `/api/users/**` | identity-profile-service | 8081 | `IDENTITY_SERVICE_URL` |
+| 6 | `/api/chat/**` (`StripPrefix=2`), `/socket.io/**` | chat-service | 3000 | `CHAT_SERVICE_URL` |
+| 7 | `/api/patient-profiles/**` | patient-profile-service | 8090 | `PATIENT_PROFILE_URL` |
+| 8 | `/api/reviews/**`, `/api/doctors/{id}/reviews`, `/api/doctors/{id}/rating` | reviews-feedback-service | 8088 | `REVIEWS_SERVICE_URL` |
+| 9 | `/api/availability/**`, `/api/appointments/**` | appointment-service | 8084 | `APPOINTMENT_SERVICE_URL` |
+| 10 | `/api/notifications/**` (`StripPrefix=1`) | notification-service | 8087 | `NOTIFICATION_SERVICE_URL` |
+| 11 | `/api/v1/consultations/**`, `/api/v1/patients/**`, `/api/v1/medication-plans/**`, `/api/v1/medication-items/**` | medical-records-service | 8086 | `MEDICAL_RECORDS_URL` |
+| 12 | `/api/doctors/**`, `/api/specialties/**`, `/api/languages/**`, `/api/directory/**` | doctor-directory-service | 8082 | `DOCTOR_DIRECTORY_URL` |
+| 13 | `/api/triage/**` (`StripPrefix=1`) | ai-assessment-service | 8083 | `lb://ai-assessment-service` |
 
 ## CORS
 

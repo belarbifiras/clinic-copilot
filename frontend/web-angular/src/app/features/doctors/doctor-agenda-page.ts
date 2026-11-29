@@ -1,6 +1,6 @@
-﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideBuilding2, LucideCalendarDays, LucideCheck, LucideClock, LucideVideo, LucideX } from '@lucide/angular';
-import { dayHeading, initials, timeLabel } from '../../core/mock/format';
+import { dayHeading, initials, timeLabel } from '../../shared/utils/format';
 import { AuthService } from '../../core/auth/auth.service';
 import { AppointmentService, AppointmentDTO } from '../patient/appointment.service';
 import { AppointmentCalendar } from '../../shared/ui/appointment-calendar';

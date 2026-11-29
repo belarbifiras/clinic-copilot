@@ -13,13 +13,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 abstract class SessionModule {
 
-    /**
-     * Lie l'interface de session à son implémentation de démonstration.
-     *
-     * @param provider Fournisseur en mémoire injecté en singleton.
-     * @return Le fournisseur exposé au client réseau et aux dépôts.
-     */
     @Binds
     @Singleton
-    abstract fun lierTokenProvider(provider: DemoTokenProvider): TokenProvider
+    abstract fun lierTokenProvider(provider: SessionTokenProvider): TokenProvider
 }

@@ -2,9 +2,9 @@ package com.clinic.copilot.feature.appointments.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.clinic.copilot.core.data.ClinicLocalDatabase
-import com.clinic.copilot.core.data.LocalRendezVous
-import com.clinic.copilot.core.data.StatutRdv
+import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.model.LocalRendezVous
+import com.clinic.copilot.core.model.StatutRdv
 import com.clinic.copilot.feature.appointments.domain.DocumentMedical
 import com.clinic.copilot.feature.appointments.domain.MomentJour
 import com.clinic.copilot.feature.appointments.domain.TraitementPilulier
@@ -35,7 +35,7 @@ data class AppointmentsUiState(
  */
 @HiltViewModel
 class AppointmentsViewModel @Inject constructor(
-    private val database: ClinicLocalDatabase,
+    private val repository: ClinicRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AppointmentsUiState())
@@ -44,9 +44,9 @@ class AppointmentsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             combine(
-                database.rendezVous,
-                database.traitements,
-                database.documents,
+                repository.rendezVous,
+                repository.traitements,
+                repository.documents,
             ) { rdvs, traites, docs ->
                 Triple(rdvs, traites, docs)
             }.collect { (rdvs, traites, docs) ->
@@ -81,7 +81,7 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun validerPrise(id: String) {
-        database.validerPriseMedicament(id)
+        repository.validerPriseMedicament(id)
     }
 
     fun demanderAnnulation(rdv: LocalRendezVous) {
@@ -93,12 +93,14 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun confirmerAnnulation(rdv: LocalRendezVous) {
-        database.annulerRdv(rdv.id)
-        _uiState.update {
-            it.copy(
-                rdvPourAnnulation = null,
-                messageNotification = "Le rendez-vous avec ${rdv.nomMedecin} a bien été annulé.",
-            )
+        viewModelScope.launch {
+            repository.annulerRdv(rdv.id)
+            _uiState.update {
+                it.copy(
+                    rdvPourAnnulation = null,
+                    messageNotification = "Le rendez-vous avec ${rdv.nomMedecin} a bien été annulé.",
+                )
+            }
         }
     }
 
@@ -111,12 +113,14 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun soumettreAvis(rdv: LocalRendezVous, note: Int, commentaire: String) {
-        database.noterRdv(rdv.id, note, commentaire)
-        _uiState.update {
-            it.copy(
-                rdvPourAvis = null,
-                messageNotification = "Merci pour votre avis ($note/5) sur ${rdv.nomMedecin} !",
-            )
+        viewModelScope.launch {
+            repository.noterRdv(rdv, note, commentaire)
+            _uiState.update {
+                it.copy(
+                    rdvPourAvis = null,
+                    messageNotification = "Merci pour votre avis ($note/5) sur ${rdv.nomMedecin} !",
+                )
+            }
         }
     }
 
