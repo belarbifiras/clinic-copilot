@@ -2,7 +2,7 @@ package com.clinic.copilot.feature.doctors.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.clinic.copilot.core.data.ClinicLocalDatabase
+import com.clinic.copilot.core.data.ClinicRepository
 import com.clinic.copilot.feature.doctors.domain.Doctor
 import com.clinic.copilot.feature.doctors.domain.FiltreMedecin
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,7 +31,7 @@ data class DoctorsUiState(
  */
 @HiltViewModel
 class DoctorsViewModel @Inject constructor(
-    private val database: ClinicLocalDatabase,
+    private val repository: ClinicRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DoctorsUiState())
@@ -39,7 +39,10 @@ class DoctorsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            database.doctors.collect { liste ->
+            repository.chargerAnnuaireMedecins()
+        }
+        viewModelScope.launch {
+            repository.doctors.collect { liste ->
                 _uiState.update { state ->
                     val filtered = filtrer(liste, state.searchQuery, state.activeFilter)
                     state.copy(
@@ -115,18 +118,20 @@ class DoctorsViewModel @Inject constructor(
         motif: String,
         teleconsultation: Boolean = false,
     ) {
-        database.reserverRdv(
-            doctor = doctor,
-            dateTexte = dateTexte,
-            heure = heure,
-            motif = motif,
-            teleconsultation = teleconsultation,
-        )
-        _uiState.update {
-            it.copy(
-                selectedDoctorForBooking = null,
-                bookingSuccessMessage = "Rendez-vous confirmé avec ${doctor.nomComplet} le $dateTexte à $heure !",
+        viewModelScope.launch {
+            repository.reserverRdv(
+                doctor = doctor,
+                dateTexte = dateTexte,
+                heure = heure,
+                motif = motif,
+                teleconsultation = teleconsultation,
             )
+            _uiState.update {
+                it.copy(
+                    selectedDoctorForBooking = null,
+                    bookingSuccessMessage = "Rendez-vous confirmé avec ${doctor.nomComplet} le $dateTexte à $heure !",
+                )
+            }
         }
     }
 

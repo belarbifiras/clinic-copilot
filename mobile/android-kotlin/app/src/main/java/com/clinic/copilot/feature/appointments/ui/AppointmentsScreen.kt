@@ -68,8 +68,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.clinic.copilot.core.data.LocalRendezVous
-import com.clinic.copilot.core.data.StatutRdv
+import com.clinic.copilot.core.model.LocalRendezVous
+import com.clinic.copilot.core.model.StatutRdv
 import com.clinic.copilot.feature.appointments.domain.DocumentMedical
 import com.clinic.copilot.feature.appointments.domain.MomentJour
 import com.clinic.copilot.feature.appointments.domain.StatutPrise

@@ -1,52 +1,72 @@
 package com.clinic.copilot.core.session
 
+import android.util.Base64
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Source unique du jeton JWT utilisé par les appels réseau de la messagerie.
- *
- * Cette abstraction permet à la feature d'authentification (autre US) de fournir
- * plus tard sa propre implémentation sans modifier le client Retrofit.
+ * Source unique du jeton JWT utilisé par les appels réseau de l'application.
  */
 interface TokenProvider {
-
-    /**
-     * Retourne le JWT courant, ou `null` si l'utilisateur n'est pas connecté.
-     */
     fun obtenirToken(): String?
-
-    /**
-     * Retourne l'identifiant de l'utilisateur courant, utilisé pour choisir
-     * le sens des bulles et identifier le contact dans une conversation.
-     */
     fun obtenirUtilisateurId(): String
 }
 
 /**
- * Implémentation de démonstration, conservée en mémoire le temps que la feature
- * auth branchée son propre stockage sécurisé.
+ * Implémentation en mémoire de la session JWT Keycloak.
  */
 @Singleton
-class DemoTokenProvider @Inject constructor() : TokenProvider {
+class SessionTokenProvider @Inject constructor() : TokenProvider {
 
     @Volatile
     private var token: String? = null
 
-    /**
-     * Enregistre le JWT à réutiliser par l'intercepteur OkHttp.
-     *
-     * @param nouveauToken Jeton brut JWT ; une valeur vide efface le jeton.
-     */
+    @Volatile
+    private var userId: String = ""
+
+    @Volatile
+    var email: String = ""
+        private set
+
+    @Volatile
+    var prenom: String = ""
+        private set
+
+    @Volatile
+    var nom: String = ""
+        private set
+
     fun enregistrerToken(nouveauToken: String?) {
-        token = nouveauToken?.takeIf { it.isNotBlank() }
+        val clean = nouveauToken?.takeIf { it.isNotBlank() }
+        token = clean
+        if (clean == null) {
+            userId = ""
+            email = ""
+            prenom = ""
+            nom = ""
+            return
+        }
+        try {
+            val parts = clean.split(".")
+            if (parts.size >= 2) {
+                val payloadJson = String(Base64.decode(parts[1], Base64.URL_SAFE or Base64.NO_WRAP))
+                val obj = JSONObject(payloadJson)
+                userId = obj.optString("sub", "")
+                email = obj.optString("email", obj.optString("preferred_username", ""))
+                prenom = obj.optString("given_name", "")
+                nom = obj.optString("family_name", "")
+            }
+        } catch (_: Exception) {
+            // JWT illisible : on conserve le token brut
+        }
+    }
+
+    fun effacerSession() {
+        enregistrerToken(null)
     }
 
     override fun obtenirToken(): String? = token
 
-    override fun obtenirUtilisateurId(): String = UTILISATEUR_DEMO
-
-    private companion object {
-        const val UTILISATEUR_DEMO = "patient-demo"
-    }
+    override fun obtenirUtilisateurId(): String = userId
 }

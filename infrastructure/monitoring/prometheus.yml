@@ -15,7 +15,7 @@ scrape_configs:
           - reviews-feedback-service:8088
           - admin-audit-service:8089
           - patient-profile-service:8090
-          - ai-assessment-service:8080
+          - ai-assessment-service:8083
           - eureka-server:8761
     relabel_configs:
       - source_labels: [__address__]

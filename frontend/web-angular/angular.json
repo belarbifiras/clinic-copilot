@@ -67,7 +67,7 @@
             },
             "development": {
               "buildTarget": "web-angular:build:development",
-              "proxyConfig": "../proxy.conf.json"
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideDownload, LucideHistory, LucideSearch } from '@lucide/angular';
-import { dayHeading, timeLabel } from '../../core/mock/format';
+import { dayHeading, timeLabel } from '../../shared/utils/format';
 import { Icon } from '../../shared/ui/icon';
 import { PageHeader } from '../../shared/ui/page-header';
 import { AdminService, AuditEntry } from './admin.service';

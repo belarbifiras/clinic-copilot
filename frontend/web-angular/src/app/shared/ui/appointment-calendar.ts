@@ -1,7 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { LucideBuilding2, LucideChevronLeft, LucideChevronRight, LucideVideo } from '@lucide/angular';
-import { timeLabel } from '../../core/mock/format';
-import { Appointment } from '../../core/mock/mock.models';
+import { timeLabel } from '../utils/format';
+import { Appointment } from '../models/calendar.models';
 import { Icon } from './icon';
 
 type ViewMode = 'month' | 'week' | 'day';

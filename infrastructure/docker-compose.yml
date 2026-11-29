@@ -60,6 +60,11 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
 
   # -------------------------
   # KEYCLOAK (identity provider)
@@ -181,9 +186,10 @@ services:
       CHAT_URL: http://chat-service:3000
       NOTIFICATION_SERVICE_URL: http://notification-service:8087
       NOTIFICATION_URL: http://notification-service:8087
+      KEYCLOAK_URL: http://keycloak:8080
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
     ports:
-      - "8080:8080"
+      - "8085:8080"
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -302,6 +308,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
 
   ai-assessment-service:
     <<: *spring-common
@@ -338,6 +346,8 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
+      AUDIT_SERVICE_URL: http://admin-audit-service:8089
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme-internal-key}
     depends_on:
       postgres:
         condition: service_healthy
@@ -357,10 +367,16 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-guest}
     depends_on:
       postgres:
         condition: service_healthy
       eureka-server:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   reviews-feedback-service:
@@ -395,6 +411,7 @@ services:
       JAVA_TOOL_OPTIONS: -Xmx256m
       EUREKA_URL: http://eureka-server:8761/eureka
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
+      APP_INTERNAL_API_KEY: ${INTERNAL_API_KEY:-changeme-internal-key}
     depends_on:
       postgres:
         condition: service_healthy

@@ -2,7 +2,7 @@ package com.clinic.copilot.feature.profile.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.clinic.copilot.core.data.ClinicLocalDatabase
+import com.clinic.copilot.core.data.ClinicRepository
 import com.clinic.copilot.feature.profile.domain.PatientProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,11 +18,11 @@ data class ProfileUiState(
 )
 
 /**
- * ViewModel du profil patient – Connecté à [ClinicLocalDatabase] (US-13).
+ * ViewModel du profil patient – Connecté à [ClinicRepository].
  */
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val database: ClinicLocalDatabase,
+    private val repository: ClinicRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -30,26 +30,24 @@ class ProfileViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            database.currentUser.collect { user ->
-                if (user != null) {
-                    _uiState.update {
-                        it.copy(
-                            profile = PatientProfile(
-                                nomComplet = "${user.prenom} ${user.nom}",
-                                email = user.email,
-                                numeroSecuMasque = user.numeroSecuMasque,
-                                medecinTraitant = user.medecinTraitant,
-                                medecinTraitantNom = user.medecinTraitant,
-                                dateNaissance = user.dateNaissance,
-                                groupeSanguin = "O+",
-                                allergies = user.allergies,
-                                antecedents = user.antecedents,
-                                consentementTriageIA = user.consentementTriageIA,
-                                rappelsRdvActifs = user.rappelsRdvActifs,
-                            ),
-                            estDeconnecte = false,
-                        )
-                    }
+            repository.patientProfile.collect { dto ->
+                _uiState.update {
+                    it.copy(
+                        profile = PatientProfile(
+                            nomComplet = repository.nomCompletUtilisateur(),
+                            email = repository.emailUtilisateur(),
+                            numeroSecuMasque = dto?.phone ?: "—",
+                            medecinTraitant = "—",
+                            medecinTraitantNom = "—",
+                            dateNaissance = dto?.dateOfBirth ?: "—",
+                            groupeSanguin = dto?.bloodType ?: "—",
+                            allergies = dto?.allergies?.split(",")?.map { s -> s.trim() }?.filter { s -> s.isNotEmpty() } ?: emptyList(),
+                            antecedents = dto?.medicalHistory?.split(",")?.map { s -> s.trim() }?.filter { s -> s.isNotEmpty() } ?: emptyList(),
+                            consentementTriageIA = true,
+                            rappelsRdvActifs = true,
+                        ),
+                        estDeconnecte = false,
+                    )
                 }
             }
         }
@@ -64,7 +62,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun seDeconnecter() {
-        database.seDeconnecter()
+        repository.seDeconnecter()
         _uiState.update { it.copy(estDeconnecte = true) }
     }
 }
