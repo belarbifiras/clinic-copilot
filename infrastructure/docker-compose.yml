@@ -189,7 +189,7 @@ services:
       KEYCLOAK_URL: http://keycloak:8080
       OTLP_TRACING_ENDPOINT: http://tempo:4318/v1/traces
     ports:
-      - "8080:8080"
+      - "8085:8080"
     depends_on:
       eureka-server:
         condition: service_healthy
