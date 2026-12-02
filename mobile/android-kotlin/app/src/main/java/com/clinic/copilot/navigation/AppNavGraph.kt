@@ -23,6 +23,7 @@ import com.clinic.copilot.ui.conversations.ConversationListScreen
 object AppRoutes {
     const val AUTH = "app/auth"
     const val HOME = "app/home"
+    const val ADMIN = "app/admin"
     const val TRIAGE = "app/triage"
     const val DOCTORS = "app/doctors?specialite={specialite}"
     const val DOCTORS_BASE = "app/doctors"
@@ -71,8 +72,12 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         composable(AppRoutes.AUTH) {
             AuthNavigation(
                 onAuthentifie = { _, role ->
-                    val dest = if (role == "DOCTOR") AppRoutes.DOCTOR_SPACE else AppRoutes.HOME
-                    navController.navigate(dest) {
+                    val destination = when {
+                        role.equals("DOCTOR", ignoreCase = true) -> AppRoutes.DOCTOR_SPACE
+                        role.equals("ADMIN", ignoreCase = true) -> AppRoutes.ADMIN
+                        else -> AppRoutes.HOME
+                    }
+                    navController.navigate(destination) {
                         popUpTo(AppRoutes.AUTH) { inclusive = true }
                     }
                 },
@@ -95,6 +100,16 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                             currentUserId = userId,
                         ),
                     )
+                },
+            )
+        }
+
+        composable(AppRoutes.ADMIN) {
+            com.clinic.copilot.feature.admin.ui.AdminDoctorVerificationScreen(
+                onDeconnexion = {
+                    navController.navigate(AppRoutes.AUTH) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 },
             )
         }

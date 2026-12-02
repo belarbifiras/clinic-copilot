@@ -252,6 +252,27 @@ fun LoginScreen(
                     Text("Compte Démo : Dr. Laurent", fontSize = 11.sp, color = Color(0xFF16A34A), fontWeight = FontWeight.SemiBold)
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF102D63).copy(alpha = 0.09f))
+                    .clickable {
+                        email = "admin@clinic.tn"
+                        motDePasse = ""
+                        viewModel.effacerErreur()
+                    }
+                    .padding(vertical = 8.dp, horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Espace Admin : admin@clinic.tn",
+                    fontSize = 11.5.sp,
+                    color = ChatColors.primaryNavy,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
 
