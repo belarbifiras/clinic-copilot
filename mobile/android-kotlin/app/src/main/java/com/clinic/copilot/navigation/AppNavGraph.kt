@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.clinic.copilot.feature.admin.ui.AdminSpaceScreen
 import com.clinic.copilot.feature.appointments.ui.AppointmentsScreen
 import com.clinic.copilot.feature.auth.ui.AuthNavigation
 import com.clinic.copilot.feature.doctors.ui.DoctorsScreen
@@ -23,6 +24,7 @@ import com.clinic.copilot.ui.conversations.ConversationListScreen
 object AppRoutes {
     const val AUTH = "app/auth"
     const val HOME = "app/home"
+    const val ADMIN = "app/admin"
     const val TRIAGE = "app/triage"
     const val DOCTORS = "app/doctors"
     const val APPOINTMENTS = "app/appointments"
@@ -57,9 +59,25 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         // ── 1. Authentification (Membre 1) ─────────────────────────────────
         composable(AppRoutes.AUTH) {
             AuthNavigation(
-                onAuthentifie = { userId ->
-                    navController.navigate(AppRoutes.HOME) {
+                onAuthentifie = { _, role ->
+                    val destination = if (role.equals("ADMIN", ignoreCase = true)) {
+                        AppRoutes.ADMIN
+                    } else {
+                        AppRoutes.HOME
+                    }
+                    navController.navigate(destination) {
                         popUpTo(AppRoutes.AUTH) { inclusive = true }
+                    }
+                },
+            )
+        }
+
+        // ── 1b. Espace Administrateur Mobile ───────────────────────────────
+        composable(AppRoutes.ADMIN) {
+            AdminSpaceScreen(
+                onDeconnexion = {
+                    navController.navigate(AppRoutes.AUTH) {
+                        popUpTo(0) { inclusive = true }
                     }
                 },
             )

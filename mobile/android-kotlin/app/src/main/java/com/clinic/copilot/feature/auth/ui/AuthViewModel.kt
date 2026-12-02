@@ -18,6 +18,8 @@ data class AuthUiState(
     val errorMessage: String? = null,
     /** Non-nul dès que l'authentification réussit ; contient le userId. */
     val utilisateurConnecteId: String? = null,
+    /** Rôle associé au compte connecté (PATIENT, DOCTOR, ADMIN). */
+    val utilisateurRole: String = "PATIENT",
 )
 
 /**
@@ -46,7 +48,11 @@ class AuthViewModel @Inject constructor(
             val result = repository.seConnecter(email, motDePasse)
             _uiState.update {
                 when (result) {
-                    is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)
+                    is AuthResult.Succes -> it.copy(
+                        isLoading = false,
+                        utilisateurConnecteId = result.userId,
+                        utilisateurRole = result.role,
+                    )
                     is AuthResult.Erreur -> it.copy(isLoading = false, errorMessage = result.message)
                 }
             }
@@ -68,7 +74,11 @@ class AuthViewModel @Inject constructor(
             val result = repository.sInscrire(prenom, nom, email, motDePasse)
             _uiState.update {
                 when (result) {
-                    is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)
+                    is AuthResult.Succes -> it.copy(
+                        isLoading = false,
+                        utilisateurConnecteId = result.userId,
+                        utilisateurRole = result.role,
+                    )
                     is AuthResult.Erreur -> it.copy(isLoading = false, errorMessage = result.message)
                 }
             }

@@ -24,7 +24,7 @@ private object AuthRoutes {
  */
 @Composable
 fun AuthNavigation(
-    onAuthentifie: (String) -> Unit,
+    onAuthentifie: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()

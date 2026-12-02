@@ -73,15 +73,15 @@ import com.clinic.copilot.ui.theme.ChatColors
  */
 @Composable
 fun LoginScreen(
-    onConnecte: (String) -> Unit,
+    onConnecte: (String, String) -> Unit,
     onAllerInscription: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Navigation automatique après connexion réussie
+    // Navigation automatique après connexion réussie selon le rôle
     LaunchedEffect(uiState.utilisateurConnecteId) {
-        uiState.utilisateurConnecteId?.let { onConnecte(it) }
+        uiState.utilisateurConnecteId?.let { onConnecte(it, uiState.utilisateurRole) }
     }
 
     var email by rememberSaveable { mutableStateOf("") }
@@ -204,39 +204,64 @@ fun LoginScreen(
             Spacer(Modifier.height(8.dp))
 
             // ── Raccourcis de test Démo ───────────────────────────────────────
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFEAF5FF))
-                        .clickable {
-                            email = "patient@demo.fr"
-                            motDePasse = "demo1234"
-                            viewModel.effacerErreur()
-                        }
-                        .padding(vertical = 8.dp, horizontal = 6.dp),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("Compte Démo : Thomas", fontSize = 11.sp, color = ChatColors.primaryBlue, fontWeight = FontWeight.SemiBold)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFEAF5FF))
+                            .clickable {
+                                email = "patient@demo.fr"
+                                motDePasse = "demo1234"
+                                viewModel.effacerErreur()
+                            }
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Patient : Thomas", fontSize = 11.sp, color = ChatColors.primaryBlue, fontWeight = FontWeight.SemiBold)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFFF0FDF4))
+                            .clickable {
+                                email = "sophie.laurent@sante.fr"
+                                motDePasse = "password"
+                                viewModel.effacerErreur()
+                            }
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Médecin : Dr. Laurent", fontSize = 11.sp, color = Color(0xFF16A34A), fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFF0FDF4))
+                        .background(Color(0xFF102D63).copy(alpha = 0.09f))
                         .clickable {
-                            email = "sophie.laurent@sante.fr"
-                            motDePasse = "password"
+                            email = "admin@clinic.fr"
+                            motDePasse = "admin123"
                             viewModel.effacerErreur()
                         }
-                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                        .padding(vertical = 8.dp, horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Compte Démo : Dr. Laurent", fontSize = 11.sp, color = Color(0xFF16A34A), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Espace Admin : admin@clinic.fr / admin123",
+                        fontSize = 11.5.sp,
+                        color = ChatColors.primaryNavy,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
 

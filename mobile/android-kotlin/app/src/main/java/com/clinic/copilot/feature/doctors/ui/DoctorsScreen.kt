@@ -759,13 +759,14 @@ private fun DoctorDetailDialog(
 
                 Spacer(Modifier.height(14.dp))
 
-                // Section Avis récents (US-80)
-                Text("Avis de patients récents (${doctor.avis.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ChatColors.primaryNavy)
+                // Section Avis récents (US-80) - exclut les avis masqués par la modération
+                val avisVisibles = remember(doctor.avis) { doctor.avis.filter { !it.estMasque } }
+                Text("Avis de patients récents (${avisVisibles.size})", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = ChatColors.primaryNavy)
                 Spacer(Modifier.height(6.dp))
-                if (doctor.avis.isEmpty()) {
+                if (avisVisibles.isEmpty()) {
                     Text("Aucun avis pour le moment.", fontSize = 11.sp, color = ChatColors.textSecondary)
                 } else {
-                    doctor.avis.take(2).forEach { rev ->
+                    avisVisibles.take(2).forEach { rev ->
                         Card(
                             shape = RoundedCornerShape(8.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),

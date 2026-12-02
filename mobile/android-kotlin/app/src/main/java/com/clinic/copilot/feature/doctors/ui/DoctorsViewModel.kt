@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.clinic.copilot.core.data.ClinicLocalDatabase
 import com.clinic.copilot.feature.doctors.domain.Doctor
 import com.clinic.copilot.feature.doctors.domain.FiltreMedecin
+import com.clinic.copilot.feature.doctors.domain.StatutVerification
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,13 +40,18 @@ class DoctorsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            database.doctors.collect { liste ->
+            database.doctors.collect { rawListe ->
+                // Seuls les médecins vérifiés et actifs sont visibles dans l'annuaire public
+                val liste = rawListe.filter {
+                    it.statutVerification == StatutVerification.VERIFIE && it.estActif
+                }
                 _uiState.update { state ->
                     val filtered = filtrer(liste, state.searchQuery, state.activeFilter)
                     state.copy(
                         doctors = liste,
                         filteredDoctors = filtered,
-                        doctorEpingleCarte = state.doctorEpingleCarte ?: filtered.firstOrNull(),
+                        doctorEpingleCarte = state.doctorEpingleCarte?.takeIf { sel -> liste.any { it.id == sel.id } }
+                            ?: filtered.firstOrNull(),
                     )
                 }
             }

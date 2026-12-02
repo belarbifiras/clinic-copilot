@@ -13,7 +13,7 @@ interface AuthRepository {
      *
      * @param email Adresse e-mail saisie.
      * @param motDePasse Mot de passe saisi.
-     * @return [AuthResult.Succes] avec le userId, ou [AuthResult.Erreur] avec un message.
+     * @return [AuthResult.Succes] avec le userId et le rôle, ou [AuthResult.Erreur] avec un message.
      */
     suspend fun seConnecter(email: String, motDePasse: String): AuthResult
 
@@ -36,8 +36,11 @@ interface AuthRepository {
 
 /** Résultat d'une opération d'authentification. */
 sealed interface AuthResult {
-    /** Authentification réussie. @property userId Identifiant retourné par le serveur. */
-    data class Succes(val userId: String) : AuthResult
+    /** Authentification réussie. */
+    data class Succes(
+        val userId: String,
+        val role: String = "PATIENT",
+    ) : AuthResult
 
     /** Authentification échouée. @property message Raison affichable à l'utilisateur. */
     data class Erreur(val message: String) : AuthResult
