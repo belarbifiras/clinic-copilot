@@ -62,14 +62,14 @@ import com.clinic.copilot.ui.theme.ChatColors
  */
 @Composable
 fun RegisterScreen(
-    onInscrit: (String) -> Unit,
+    onInscrit: (String, String) -> Unit,
     onAllerConnexion: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(uiState.utilisateurConnecteId) {
-        uiState.utilisateurConnecteId?.let { onInscrit(it) }
+        uiState.utilisateurConnecteId?.let { onInscrit(it, uiState.utilisateurRole) }
     }
 
     var prenom by rememberSaveable { mutableStateOf("") }

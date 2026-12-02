@@ -73,7 +73,7 @@ import com.clinic.copilot.ui.theme.ChatColors
  */
 @Composable
 fun LoginScreen(
-    onConnecte: (String) -> Unit,
+    onConnecte: (String, String) -> Unit,
     onAllerInscription: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
@@ -81,7 +81,7 @@ fun LoginScreen(
 
     // Navigation automatique après connexion réussie
     LaunchedEffect(uiState.utilisateurConnecteId) {
-        uiState.utilisateurConnecteId?.let { onConnecte(it) }
+        uiState.utilisateurConnecteId?.let { onConnecte(it, uiState.utilisateurRole) }
     }
 
     var email by rememberSaveable { mutableStateOf("") }

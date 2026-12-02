@@ -37,6 +37,10 @@ class SessionTokenProvider @Inject constructor() : TokenProvider {
     var nom: String = ""
         private set
 
+    @Volatile
+    var role: String = "PATIENT"
+        private set
+
     fun enregistrerToken(nouveauToken: String?) {
         val clean = nouveauToken?.takeIf { it.isNotBlank() }
         token = clean
@@ -45,6 +49,7 @@ class SessionTokenProvider @Inject constructor() : TokenProvider {
             email = ""
             prenom = ""
             nom = ""
+            role = "PATIENT"
             return
         }
         try {
@@ -56,6 +61,17 @@ class SessionTokenProvider @Inject constructor() : TokenProvider {
                 email = obj.optString("email", obj.optString("preferred_username", ""))
                 prenom = obj.optString("given_name", "")
                 nom = obj.optString("family_name", "")
+                val rolesArr = obj.optJSONObject("realm_access")?.optJSONArray("roles")
+                var detected = "PATIENT"
+                if (rolesArr != null) {
+                    val list = (0 until rolesArr.length()).map { rolesArr.optString(it) }
+                    detected = when {
+                        list.contains("ADMIN") -> "ADMIN"
+                        list.contains("DOCTOR") -> "DOCTOR"
+                        else -> "PATIENT"
+                    }
+                }
+                role = detected
             }
         } catch (_: Exception) {
             // JWT illisible : on conserve le token brut

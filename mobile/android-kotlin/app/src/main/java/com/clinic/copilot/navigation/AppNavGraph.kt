@@ -30,6 +30,7 @@ object AppRoutes {
     const val MESSAGES = "app/messages"
     const val CHAT = "app/chat/{conversationId}/{nomContact}/{currentUserId}"
     const val PROFILE = "app/profile"
+    const val DOCTOR_SPACE = "doctor/space"
 
     fun doctors(specialite: String? = null) =
         if (specialite.isNullOrBlank()) DOCTORS_BASE else "app/doctors?specialite=${Uri.encode(specialite)}"
@@ -61,9 +62,21 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         // ── 1. Authentification (Membre 1) ─────────────────────────────────
         composable(AppRoutes.AUTH) {
             AuthNavigation(
-                onAuthentifie = { userId ->
-                    navController.navigate(AppRoutes.HOME) {
+                onAuthentifie = { _, role ->
+                    val dest = if (role == "DOCTOR") AppRoutes.DOCTOR_SPACE else AppRoutes.HOME
+                    navController.navigate(dest) {
                         popUpTo(AppRoutes.AUTH) { inclusive = true }
+                    }
+                },
+            )
+        }
+
+        // ── Espace Médecin (Clean Architecture) ───────────────────────────
+        composable(AppRoutes.DOCTOR_SPACE) {
+            com.clinic.copilot.feature.doctor.ui.DoctorSpaceScreen(
+                onDeconnexion = {
+                    navController.navigate(AppRoutes.AUTH) {
+                        popUpTo(0) { inclusive = true }
                     }
                 },
             )

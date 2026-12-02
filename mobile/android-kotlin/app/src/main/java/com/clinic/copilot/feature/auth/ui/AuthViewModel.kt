@@ -21,6 +21,7 @@ data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val rememberedEmail: String = "",
+    val utilisateurRole: String = "PATIENT",
     /** Non-nul dès que l'authentification réussit ; contient le userId. */
     val utilisateurConnecteId: String? = null,
 )
@@ -51,9 +52,11 @@ class AuthViewModel @Inject constructor(
                 tokenProvider.enregistrerToken(prefs.savedToken)
                 val uid = tokenProvider.obtenirUtilisateurId()
                 if (uid.isNotBlank()) {
-                    clinicRepository.chargerAnnuaireMedecins()
-                    clinicRepository.chargerDonneesPatient()
-                    _uiState.update { it.copy(utilisateurConnecteId = uid) }
+                    if (tokenProvider.role != "DOCTOR") {
+                        clinicRepository.chargerAnnuaireMedecins()
+                        clinicRepository.chargerDonneesPatient()
+                    }
+                    _uiState.update { it.copy(utilisateurConnecteId = uid, utilisateurRole = tokenProvider.role) }
                 }
             }
         }
@@ -80,7 +83,11 @@ class AuthViewModel @Inject constructor(
             }
             _uiState.update {
                 when (result) {
-                    is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)
+                    is AuthResult.Succes -> it.copy(
+                        isLoading = false,
+                        utilisateurConnecteId = result.userId,
+                        utilisateurRole = tokenProvider.role,
+                    )
                     is AuthResult.Erreur -> it.copy(isLoading = false, errorMessage = result.message)
                 }
             }
@@ -102,7 +109,11 @@ class AuthViewModel @Inject constructor(
             val result = repository.sInscrire(prenom, nom, email, motDePasse, dateNaissance)
             _uiState.update {
                 when (result) {
-                    is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)
+                    is AuthResult.Succes -> it.copy(
+                        isLoading = false,
+                        utilisateurConnecteId = result.userId,
+                        utilisateurRole = tokenProvider.role,
+                    )
                     is AuthResult.Erreur -> it.copy(isLoading = false, errorMessage = result.message)
                 }
             }
