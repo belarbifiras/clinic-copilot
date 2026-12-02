@@ -110,15 +110,12 @@ fun AppointmentsScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(ChatColors.turquoiseAccent),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("CC", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
+                        androidx.compose.foundation.Image(
+                            painter = androidx.compose.ui.res.painterResource(com.clinic.copilot.R.drawable.ic_copilot_mascot),
+                            contentDescription = "Clinic Copilot",
+                            modifier = Modifier.size(32.dp).clip(CircleShape),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        )
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("Clinic Copilot", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy)

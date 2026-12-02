@@ -24,11 +24,15 @@ object AppRoutes {
     const val AUTH = "app/auth"
     const val HOME = "app/home"
     const val TRIAGE = "app/triage"
-    const val DOCTORS = "app/doctors"
+    const val DOCTORS = "app/doctors?specialite={specialite}"
+    const val DOCTORS_BASE = "app/doctors"
     const val APPOINTMENTS = "app/appointments"
     const val MESSAGES = "app/messages"
     const val CHAT = "app/chat/{conversationId}/{nomContact}/{currentUserId}"
     const val PROFILE = "app/profile"
+
+    fun doctors(specialite: String? = null) =
+        if (specialite.isNullOrBlank()) DOCTORS_BASE else "app/doctors?specialite=${Uri.encode(specialite)}"
 
     fun chat(conversationId: String, nomContact: String, currentUserId: String) =
         "app/chat/${Uri.encode(conversationId)}/${Uri.encode(nomContact)}/${Uri.encode(currentUserId)}"
@@ -70,7 +74,7 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
             HomeScreen(
                 onAllerTriage = { navController.navigate(AppRoutes.TRIAGE) },
                 onAllerMessages = { navController.navigate(AppRoutes.MESSAGES) },
-                onAllerMedecins = { navController.navigate(AppRoutes.DOCTORS) },
+                onAllerMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
                 onAllerRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
                 onAllerProfil = { navController.navigate(AppRoutes.PROFILE) },
             )
@@ -81,14 +85,25 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
             TriageScreen(
                 onRetour = { navController.popBackStack() },
                 onAllerAnnuaire = { specialite ->
-                    navController.navigate(AppRoutes.DOCTORS)
+                    navController.navigate(AppRoutes.doctors(specialite))
                 },
             )
         }
 
         // ── 4. Annuaire Médecins (Membre 3) ───────────────────────────────
-        composable(AppRoutes.DOCTORS) {
+        composable(
+            route = AppRoutes.DOCTORS,
+            arguments = listOf(
+                navArgument("specialite") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
+            val specialite = backStackEntry.arguments?.getString("specialite")
             DoctorsScreen(
+                specialiteInitiale = specialite,
                 onDoctorMessageClick = { conversationId, nomContact, userId ->
                     navController.navigate(
                         AppRoutes.chat(
@@ -109,7 +124,7 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         composable(AppRoutes.APPOINTMENTS) {
             AppointmentsScreen(
                 onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS) },
+                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
                 onMessages = { navController.navigate(AppRoutes.MESSAGES) },
                 onProfil = { navController.navigate(AppRoutes.PROFILE) },
             )
@@ -140,7 +155,7 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                 },
                 onAllerTriage = { navController.navigate(AppRoutes.TRIAGE) },
                 onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS) },
+                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
                 onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
                 onProfil = { navController.navigate(AppRoutes.PROFILE) },
                 viewModel = vm,
@@ -168,7 +183,7 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                     }
                 },
                 onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS) },
+                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
                 onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
                 onMessages = { navController.navigate(AppRoutes.MESSAGES) },
             )

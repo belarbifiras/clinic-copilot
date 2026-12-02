@@ -154,7 +154,10 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun seDeconnecter() {
-        repository.seDeconnecter()
-        _uiState.update { it.copy(estDeconnecte = true) }
+        viewModelScope.launch {
+            preferences.clearSavedToken()
+            repository.seDeconnecter()
+            _uiState.update { it.copy(estDeconnecte = true) }
+        }
     }
 }

@@ -89,6 +89,13 @@ fun LoginScreen(
     var mdpVisible by rememberSaveable { mutableStateOf(false) }
     var souvenir by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(uiState.rememberedEmail) {
+        if (email.isBlank() && uiState.rememberedEmail.isNotBlank()) {
+            email = uiState.rememberedEmail
+            souvenir = true
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -244,7 +251,7 @@ fun LoginScreen(
 
             // ── Bouton Se connecter ─────────────────────────────────────────
             Button(
-                onClick = { viewModel.seConnecter(email, motDePasse) },
+                onClick = { viewModel.seConnecter(email, motDePasse, souvenir) },
                 enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

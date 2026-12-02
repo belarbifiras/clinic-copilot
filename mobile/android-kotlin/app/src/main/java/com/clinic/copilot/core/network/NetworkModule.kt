@@ -36,7 +36,7 @@ object NetworkModule {
     @Provides
     @Singleton
     fun fournirOkHttpClient(tokenProvider: TokenProvider): OkHttpClient {
-        val journalisation = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE }
+        val journalisation = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC }
         return OkHttpClient.Builder()
             .addInterceptor(AuthorizationInterceptor(tokenProvider))
             .addInterceptor(journalisation)

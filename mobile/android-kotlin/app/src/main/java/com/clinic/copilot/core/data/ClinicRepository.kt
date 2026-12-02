@@ -152,11 +152,12 @@ class ClinicRepository @Inject constructor(
         return try {
             val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             val cal = Calendar.getInstance()
-            val candidateDates = (0..6).map { offset ->
+            val startOffset = if (dateTexte.contains("Demain", ignoreCase = true)) 1 else 0
+            val candidateDates = (startOffset..6).map { offset ->
                 val c = cal.clone() as Calendar
                 c.add(Calendar.DAY_OF_YEAR, offset)
                 fmt.format(c.time)
-            }
+            } + if (startOffset > 0) listOf(fmt.format(cal.time)) else emptyList()
             var selectedSlotId: Long? = null
             for (isoDate in candidateDates) {
                 val slots = try {
@@ -173,7 +174,7 @@ class ClinicRepository @Inject constructor(
             val slotId = selectedSlotId
                 ?: return Result.failure(IllegalStateException("Aucun créneau disponible pour ce médecin."))
 
-            api.bookAppointment(
+            val created = api.bookAppointment(
                 BookAppointmentRequest(
                     patientId = patientUuid,
                     doctorId = doctor.id,
@@ -181,6 +182,19 @@ class ClinicRepository @Inject constructor(
                     reason = motif.ifBlank { "Consultation" },
                 ),
             )
+            val createdLocal = LocalRendezVous(
+                id = created.id.toString(),
+                doctorId = doctor.id,
+                nomMedecin = doctor.nomComplet,
+                specialite = doctor.specialite,
+                dateTexte = created.startTime.take(10).ifBlank { dateTexte },
+                heure = if (created.startTime.length >= 16) created.startTime.substring(11, 16) else heure,
+                lieu = if (teleconsultation) "Téléconsultation" else doctor.adresse,
+                motif = created.reason ?: motif.ifBlank { "Consultation" },
+                teleconsultation = teleconsultation,
+                statut = StatutRdv.A_VENIR,
+            )
+            _rendezVous.value = listOf(createdLocal) + _rendezVous.value.filterNot { it.id == createdLocal.id }
             chargerDonneesPatient()
             localNotificationHelper.afficherNotificationRdv(
                 titre = "Rendez-vous confirmé",

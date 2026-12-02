@@ -2,13 +2,17 @@ package com.clinic.copilot.feature.auth.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.session.SessionTokenProvider
 import com.clinic.copilot.feature.auth.domain.AuthRepository
 import com.clinic.copilot.feature.auth.domain.AuthResult
+import com.clinic.copilot.feature.profile.data.ProfilePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -16,6 +20,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val rememberedEmail: String = "",
     /** Non-nul dès que l'authentification réussit ; contient le userId. */
     val utilisateurConnecteId: String? = null,
 )
@@ -28,10 +33,31 @@ data class AuthUiState(
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val repository: AuthRepository,
+    private val preferences: ProfilePreferences,
+    private val tokenProvider: SessionTokenProvider,
+    private val clinicRepository: ClinicRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val prefs = preferences.prefsFlow.first()
+            if (prefs.rememberedEmail.isNotBlank()) {
+                _uiState.update { it.copy(rememberedEmail = prefs.rememberedEmail) }
+            }
+            if (prefs.savedToken.isNotBlank()) {
+                tokenProvider.enregistrerToken(prefs.savedToken)
+                val uid = tokenProvider.obtenirUtilisateurId()
+                if (uid.isNotBlank()) {
+                    clinicRepository.chargerAnnuaireMedecins()
+                    clinicRepository.chargerDonneesPatient()
+                    _uiState.update { it.copy(utilisateurConnecteId = uid) }
+                }
+            }
+        }
+    }
 
     /**
      * Lance la connexion avec email + mot de passe.
@@ -39,11 +65,19 @@ class AuthViewModel @Inject constructor(
      * @param email     E-mail saisi.
      * @param motDePasse Mot de passe saisi.
      */
-    fun seConnecter(email: String, motDePasse: String) {
+    fun seConnecter(email: String, motDePasse: String, souvenir: Boolean = false) {
         if (_uiState.value.isLoading) return
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
             val result = repository.seConnecter(email, motDePasse)
+            if (result is AuthResult.Succes) {
+                val tok = tokenProvider.obtenirToken().orEmpty()
+                if (souvenir && tok.isNotBlank()) {
+                    preferences.setRememberedSession(email.trim().lowercase(), tok)
+                } else {
+                    preferences.clearSavedToken()
+                }
+            }
             _uiState.update {
                 when (result) {
                     is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)

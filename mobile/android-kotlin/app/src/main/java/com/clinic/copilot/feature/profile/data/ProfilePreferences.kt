@@ -20,6 +20,8 @@ data class StoredProfilePrefs(
     val groupeSanguin: String = "O+",
     val allergies: String = "",
     val antecedents: String = "",
+    val rememberedEmail: String = "",
+    val savedToken: String = "",
 )
 
 /**
@@ -36,6 +38,8 @@ class ProfilePreferences @Inject constructor(
         val GROUPE_SANGUIN = stringPreferencesKey("groupe_sanguin")
         val ALLERGIES = stringPreferencesKey("allergies")
         val ANTECEDENTS = stringPreferencesKey("antecedents")
+        val REMEMBERED_EMAIL = stringPreferencesKey("remembered_email")
+        val SAVED_TOKEN = stringPreferencesKey("saved_token")
     }
 
     val prefsFlow: Flow<StoredProfilePrefs> = context.profileDataStore.data.map { prefs ->
@@ -46,7 +50,22 @@ class ProfilePreferences @Inject constructor(
             groupeSanguin = prefs[Keys.GROUPE_SANGUIN] ?: "O+",
             allergies = prefs[Keys.ALLERGIES] ?: "",
             antecedents = prefs[Keys.ANTECEDENTS] ?: "",
+            rememberedEmail = prefs[Keys.REMEMBERED_EMAIL] ?: "",
+            savedToken = prefs[Keys.SAVED_TOKEN] ?: "",
         )
+    }
+
+    suspend fun setRememberedSession(email: String, token: String) {
+        context.profileDataStore.edit { prefs ->
+            prefs[Keys.REMEMBERED_EMAIL] = email
+            prefs[Keys.SAVED_TOKEN] = token
+        }
+    }
+
+    suspend fun clearSavedToken() {
+        context.profileDataStore.edit { prefs ->
+            prefs.remove(Keys.SAVED_TOKEN)
+        }
     }
 
     suspend fun setPhotoPath(path: String?) {
