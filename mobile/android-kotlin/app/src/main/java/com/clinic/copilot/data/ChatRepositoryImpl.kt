@@ -56,14 +56,14 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun creerOuOuvrirConversation(doctorId: String, doctorName: String?): Conversation {
         val monIdentifiant = tokenProvider.obtenirUtilisateurId()
-        val dto = appeler {
-            api.creerConversation(
-                CreerConversationRequest(
-                    patientId = monIdentifiant,
-                    doctorId = doctorId,
-                ),
-            )
+        val estMedecin = (tokenProvider as? com.clinic.copilot.core.session.SessionTokenProvider)
+            ?.role.equals("DOCTOR", ignoreCase = true)
+        val req = if (estMedecin) {
+            CreerConversationRequest(patientId = doctorId, doctorId = monIdentifiant)
+        } else {
+            CreerConversationRequest(patientId = monIdentifiant, doctorId = doctorId)
         }
+        val dto = appeler { api.creerConversation(req) }
         val base = dto.versDomaine(monIdentifiant)
         return if (!doctorName.isNullOrBlank()) base.copy(nomContact = doctorName) else base
     }

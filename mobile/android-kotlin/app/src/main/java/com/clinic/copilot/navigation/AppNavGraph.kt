@@ -54,6 +54,14 @@ object AppRoutes {
 fun AppNavGraph(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
 
+    fun navigatePatientTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(AppRoutes.HOME) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = AppRoutes.AUTH,
@@ -79,6 +87,15 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                         popUpTo(0) { inclusive = true }
                     }
                 },
+                onOpenChat = { conversationId, nomContact, userId ->
+                    navController.navigate(
+                        AppRoutes.chat(
+                            conversationId = conversationId,
+                            nomContact = nomContact,
+                            currentUserId = userId,
+                        ),
+                    )
+                },
             )
         }
 
@@ -86,10 +103,10 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         composable(AppRoutes.HOME) {
             HomeScreen(
                 onAllerTriage = { navController.navigate(AppRoutes.TRIAGE) },
-                onAllerMessages = { navController.navigate(AppRoutes.MESSAGES) },
-                onAllerMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
-                onAllerRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
-                onAllerProfil = { navController.navigate(AppRoutes.PROFILE) },
+                onAllerMessages = { navigatePatientTab(AppRoutes.MESSAGES) },
+                onAllerMedecins = { navigatePatientTab(AppRoutes.DOCTORS_BASE) },
+                onAllerRdv = { navigatePatientTab(AppRoutes.APPOINTMENTS) },
+                onAllerProfil = { navigatePatientTab(AppRoutes.PROFILE) },
             )
         }
 
@@ -126,20 +143,20 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                         ),
                     )
                 },
-                onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
-                onMessages = { navController.navigate(AppRoutes.MESSAGES) },
-                onProfil = { navController.navigate(AppRoutes.PROFILE) },
+                onAccueil = { navigatePatientTab(AppRoutes.HOME) },
+                onRdv = { navigatePatientTab(AppRoutes.APPOINTMENTS) },
+                onMessages = { navigatePatientTab(AppRoutes.MESSAGES) },
+                onProfil = { navigatePatientTab(AppRoutes.PROFILE) },
             )
         }
 
         // ── 5. Dossier Médical & RDV (Membre 4) ───────────────────────────
         composable(AppRoutes.APPOINTMENTS) {
             AppointmentsScreen(
-                onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
-                onMessages = { navController.navigate(AppRoutes.MESSAGES) },
-                onProfil = { navController.navigate(AppRoutes.PROFILE) },
+                onAccueil = { navigatePatientTab(AppRoutes.HOME) },
+                onMedecins = { navigatePatientTab(AppRoutes.DOCTORS_BASE) },
+                onMessages = { navigatePatientTab(AppRoutes.MESSAGES) },
+                onProfil = { navigatePatientTab(AppRoutes.PROFILE) },
             )
         }
 
@@ -167,10 +184,10 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                     )
                 },
                 onAllerTriage = { navController.navigate(AppRoutes.TRIAGE) },
-                onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
-                onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
-                onProfil = { navController.navigate(AppRoutes.PROFILE) },
+                onAccueil = { navigatePatientTab(AppRoutes.HOME) },
+                onMedecins = { navigatePatientTab(AppRoutes.DOCTORS_BASE) },
+                onRdv = { navigatePatientTab(AppRoutes.APPOINTMENTS) },
+                onProfil = { navigatePatientTab(AppRoutes.PROFILE) },
                 viewModel = vm,
             )
         }
@@ -195,10 +212,10 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
                         popUpTo(0) { inclusive = true }
                     }
                 },
-                onAccueil = { navController.navigate(AppRoutes.HOME) },
-                onMedecins = { navController.navigate(AppRoutes.DOCTORS_BASE) },
-                onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
-                onMessages = { navController.navigate(AppRoutes.MESSAGES) },
+                onAccueil = { navigatePatientTab(AppRoutes.HOME) },
+                onMedecins = { navigatePatientTab(AppRoutes.DOCTORS_BASE) },
+                onRdv = { navigatePatientTab(AppRoutes.APPOINTMENTS) },
+                onMessages = { navigatePatientTab(AppRoutes.MESSAGES) },
             )
         }
     }

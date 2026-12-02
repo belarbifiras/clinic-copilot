@@ -1,48 +1,41 @@
 package com.clinic.copilot.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
+private val ClinicLightColorScheme = lightColorScheme(
     primary = CcNavy,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFEAF5FF),
+    onPrimaryContainer = CcNavy,
     secondary = CcBlue,
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFEAF5FF),
+    onSecondaryContainer = CcBlue,
     tertiary = CcTurquoise,
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = CcNavy,
-    secondary = CcBlue,
-    tertiary = CcTurquoise,
+    onTertiary = Color.White,
     background = CcBackground,
-    surface = CcBackground,
+    onBackground = Color(0xFF14213D),
+    surface = Color.White,
+    onSurface = Color(0xFF14213D),
+    surfaceVariant = Color(0xFFEAF0FB),
+    onSurfaceVariant = Color(0xFF718096),
+    outline = Color(0xFFE2E8F0),
+    error = Color(0xFFE53E3E),
+    onError = Color.White,
 )
 
 @Composable
 fun ClinicCopilotTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // dynamicColor désactivé par défaut : les couleurs Clinic Copilot prévalent sur Android 12+
+    darkTheme: Boolean = false,
+    // dynamicColor désactivé par défaut : la palette claire Clinic Copilot reste lisible partout.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = ClinicLightColorScheme,
         typography = Typography,
         content = content,
     )

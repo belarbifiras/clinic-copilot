@@ -9,14 +9,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +29,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -56,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +82,7 @@ import com.clinic.copilot.ui.theme.ChatTypography
  * @param viewModel ViewModel injecté par Hilt ; il lit l'identifiant et le nom du contact
  * depuis les arguments de navigation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChatScreen(
     onRetour: () -> Unit,
@@ -92,13 +99,16 @@ fun ChatScreen(
         }
     }
     LaunchedEffect(state.lastSentMessageId) {
-        if (state.lastSentMessageId != null && brouillon == state.lastSentContent) {
+        if (state.lastSentMessageId != null && brouillon.trim() == state.lastSentContent) {
             brouillon = ""
         }
     }
 
+    val envoiActif = brouillon.isNotBlank() && !state.isSending
+
     Scaffold(
         containerColor = ChatColors.medicalBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
@@ -147,8 +157,23 @@ fun ChatScreen(
                 ),
             )
         },
+        bottomBar = {
+            ChatComposerBar(
+                brouillon = brouillon,
+                onBrouillonChange = { brouillon = it },
+                envoiActif = envoiActif,
+                isSending = state.isSending,
+                sendErrorMessage = state.sendErrorMessage,
+                onEnvoyer = { viewModel.envoyerMessage(brouillon) },
+            )
+        },
     ) { contentPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(contentPadding).imePadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .consumeWindowInsets(contentPadding),
+        ) {
             if (state.afficherBanniereUrgence) {
                 BanniereUrgence(
                     surAppel = {
@@ -248,82 +273,117 @@ fun ChatScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
 
-                state.sendErrorMessage?.let { erreur ->
-                    Text(
-                        text = erreur,
-                        style = ChatTypography.bodySm,
-                        color = ChatColors.urgenceCritique,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+@Composable
+private fun ChatComposerBar(
+    brouillon: String,
+    onBrouillonChange: (String) -> Unit,
+    envoiActif: Boolean,
+    isSending: Boolean,
+    sendErrorMessage: String?,
+    onEnvoyer: () -> Unit,
+) {
+    val formeSaisie = RoundedCornerShape(24.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ChatColors.medicalBackground)
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        sendErrorMessage?.let { erreur ->
+            Text(
+                text = erreur,
+                style = ChatTypography.bodySm,
+                color = ChatColors.urgenceCritique,
+                modifier = Modifier.padding(bottom = 6.dp, start = 4.dp),
+            )
+        }
 
-                val envoiActif = brouillon.isNotBlank() && !state.isSending
-                val formeSaisie = RoundedCornerShape(24.dp)
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .shadow(
-                            elevation = 4.dp,
-                            shape = formeSaisie,
-                            ambientColor = ChatColors.primaryNavy.copy(alpha = 0.06f),
-                            spotColor = ChatColors.primaryNavy.copy(alpha = 0.06f),
-                        ),
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = 4.dp,
                     shape = formeSaisie,
-                    color = ChatColors.cardSurface,
-                    border = BorderStroke(1.dp, Color(0x0A102D63)),
-                    shadowElevation = 0.dp,
-                    tonalElevation = 0.dp,
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        TextField(
-                            value = brouillon,
-                            onValueChange = { brouillon = it },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(20.dp),
-                            placeholder = {
-                                Text("Votre message", style = ChatTypography.bodyMd)
-                            },
-                            maxLines = 3,
-                            textStyle = ChatTypography.bodyMd.copy(color = ChatColors.textMain),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent,
-                                disabledIndicatorColor = Color.Transparent,
-                                focusedTextColor = ChatColors.textMain,
-                                unfocusedTextColor = ChatColors.textMain,
-                                cursorColor = ChatColors.primaryBlue,
-                            ),
+                    ambientColor = ChatColors.primaryNavy.copy(alpha = 0.06f),
+                    spotColor = ChatColors.primaryNavy.copy(alpha = 0.06f),
+                ),
+            shape = formeSaisie,
+            color = ChatColors.cardSurface,
+            border = BorderStroke(1.dp, Color(0x14102D63)),
+            shadowElevation = 0.dp,
+            tonalElevation = 0.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextField(
+                    value = brouillon,
+                    onValueChange = onBrouillonChange,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(20.dp),
+                    placeholder = {
+                        Text(
+                            "Votre message",
+                            style = ChatTypography.bodyMd,
+                            color = ChatColors.textSecondary,
                         )
-                        IconButton(
-                            onClick = { viewModel.envoyerMessage(brouillon) },
-                            enabled = envoiActif,
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    color = if (envoiActif) {
-                                        ChatColors.primaryBlue
-                                    } else {
-                                        ChatColors.textSecondary.copy(alpha = 0.20f)
-                                    },
-                                ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Envoyer le message",
-                                tint = if (envoiActif) Color.White else ChatColors.textSecondary,
-                            )
-                        }
+                    },
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = { if (envoiActif) onEnvoyer() },
+                    ),
+                    textStyle = ChatTypography.bodyMd.copy(color = ChatColors.textMain),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent,
+                        focusedTextColor = ChatColors.textMain,
+                        unfocusedTextColor = ChatColors.textMain,
+                        focusedPlaceholderColor = ChatColors.textSecondary,
+                        unfocusedPlaceholderColor = ChatColors.textSecondary,
+                        cursorColor = ChatColors.primaryBlue,
+                    ),
+                )
+                IconButton(
+                    onClick = onEnvoyer,
+                    enabled = envoiActif,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            color = if (envoiActif) {
+                                ChatColors.primaryBlue
+                            } else {
+                                ChatColors.textSecondary.copy(alpha = 0.20f)
+                            },
+                        ),
+                ) {
+                    if (isSending) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Envoyer le message",
+                            tint = if (envoiActif) Color.White else ChatColors.textSecondary,
+                        )
                     }
                 }
             }

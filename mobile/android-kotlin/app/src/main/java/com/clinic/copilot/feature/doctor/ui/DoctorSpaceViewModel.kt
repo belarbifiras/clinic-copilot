@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.clinic.copilot.core.data.ClinicRepository
 import com.clinic.copilot.core.session.SessionTokenProvider
+import com.clinic.copilot.data.ChatRepository
 import com.clinic.copilot.feature.doctor.domain.DoctorAppt
 import com.clinic.copilot.feature.doctor.domain.DoctorDiploma
 import com.clinic.copilot.feature.doctor.domain.DoctorPatientSummary
@@ -38,6 +39,7 @@ data class DoctorSpaceUiState(
 class DoctorSpaceViewModel @Inject constructor(
     private val doctorRepo: DoctorSpaceRepository,
     private val clinicRepo: ClinicRepository,
+    private val chatRepository: ChatRepository,
     private val preferences: ProfilePreferences,
     private val tokenProvider: SessionTokenProvider,
 ) : ViewModel() {
@@ -175,6 +177,22 @@ class DoctorSpaceViewModel @Inject constructor(
 
     fun effacerFeedback() {
         _uiState.update { it.copy(feedback = null) }
+    }
+
+    fun ouvrirChatAvecPatient(
+        patient: DoctorPatientSummary,
+        onOuvert: (conversationId: String, nomContact: String, userId: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val conv = chatRepository.creerOuOuvrirConversation(patient.id, patient.name)
+                onOuvert(conv.id, conv.nomContact, currentUserId())
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(feedback = e.message ?: "Impossible d'ouvrir la messagerie.")
+                }
+            }
+        }
     }
 
     fun seDeconnecter() {

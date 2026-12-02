@@ -6,13 +6,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,6 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -51,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -67,7 +74,7 @@ import com.clinic.copilot.ui.theme.ChatColors
  * @param onAllerAnnuaire  Navigation vers l'annuaire des médecins avec pré-filtrage de spécialité.
  * @param viewModel        ViewModel injecté par Hilt.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TriageScreen(
     onRetour: () -> Unit,
@@ -85,6 +92,7 @@ fun TriageScreen(
 
     Scaffold(
         containerColor = ChatColors.medicalBackground,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
                 // ── Bandeau AVERTISSEMENT VITAL avec protection de barre de statut ──
@@ -124,6 +132,7 @@ fun TriageScreen(
 
                 // ── App Bar ───────────────────────────────────────────────
                 TopAppBar(
+                    windowInsets = WindowInsets(0, 0, 0, 0),
                     navigationIcon = {
                         IconButton(onClick = onRetour) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = ChatColors.primaryNavy)
@@ -199,7 +208,7 @@ fun TriageScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imePadding(),
+                .consumeWindowInsets(innerPadding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -389,7 +398,13 @@ private fun SaisieBar(
     onVoirMedecins: () -> Unit,
 ) {
     Surface(color = ChatColors.cardSurface, shadowElevation = 8.dp) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
             // Info médecins disponibles avec clic direct
             Row(
                 modifier = Modifier
@@ -427,11 +442,17 @@ private fun SaisieBar(
                 OutlinedTextField(
                     value = saisie,
                     onValueChange = onSaisieChange,
-                    placeholder = { Text("Décrivez vos symptômes...", fontSize = 13.sp) },
+                    placeholder = { Text("Décrivez vos symptômes...", fontSize = 13.sp, color = ChatColors.textSecondary) },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(24.dp),
                     maxLines = 3,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = { if (saisie.isNotBlank() && !isTyping) onEnvoyer() },
+                    ),
                     colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = ChatColors.textMain,
+                        unfocusedTextColor = ChatColors.textMain,
                         focusedBorderColor = ChatColors.primaryBlue,
                         unfocusedBorderColor = Color(0xFFE2E8F0),
                         cursorColor = ChatColors.primaryBlue,

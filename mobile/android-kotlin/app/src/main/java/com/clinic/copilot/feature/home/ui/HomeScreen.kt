@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -519,12 +520,13 @@ fun HomeBottomBar(
             .fillMaxWidth()
             .shadow(elevation = 12.dp, shape = forme, ambientColor = ChatColors.primaryNavy.copy(alpha = 0.12f)),
         shape = forme,
-        color = Color(0xF0FFFFFF),
+        color = Color(0xFAFFFFFF),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp),
+                .navigationBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             elements.forEach { (label, icon, onClick) ->
@@ -532,7 +534,11 @@ fun HomeBottomBar(
                 val couleur = if (actif) ChatColors.primaryBlue else ChatColors.textSecondary
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable(onClick = onClick),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onClick)
+                        .padding(vertical = 4.dp),
                 ) {
                     Icon(icon, contentDescription = label, tint = couleur, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(3.dp))
@@ -542,7 +548,15 @@ fun HomeBottomBar(
                         Spacer(Modifier.size(6.dp))
                     }
                     Spacer(Modifier.height(3.dp))
-                    Text(label, fontSize = 11.sp, color = couleur, fontWeight = if (actif) FontWeight.SemiBold else FontWeight.Normal)
+                    Text(
+                        text = label,
+                        fontSize = 11.sp,
+                        color = couleur,
+                        fontWeight = if (actif) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
