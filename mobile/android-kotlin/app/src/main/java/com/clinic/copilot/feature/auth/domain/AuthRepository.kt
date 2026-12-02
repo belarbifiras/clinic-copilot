@@ -32,6 +32,7 @@ interface AuthRepository {
         email: String,
         motDePasse: String,
         dateNaissance: String = "1995-01-01",
+        role: String = "PATIENT",
     ): AuthResult
 }
 

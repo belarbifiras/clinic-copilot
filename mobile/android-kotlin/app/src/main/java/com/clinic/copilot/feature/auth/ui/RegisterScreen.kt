@@ -1,24 +1,38 @@
 package com.clinic.copilot.feature.auth.ui
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -26,17 +40,21 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,12 +90,42 @@ fun RegisterScreen(
         uiState.utilisateurConnecteId?.let { onInscrit(it, uiState.utilisateurRole) }
     }
 
+    var role by rememberSaveable { mutableStateOf("PATIENT") }
     var prenom by rememberSaveable { mutableStateOf("") }
     var nom by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var dateNaissance by rememberSaveable { mutableStateOf("1995-01-01") }
     var motDePasse by rememberSaveable { mutableStateOf("") }
     var mdpVisible by rememberSaveable { mutableStateOf(false) }
+
+    var licenseNumber by rememberSaveable { mutableStateOf("") }
+    var specialtyCode by rememberSaveable { mutableStateOf("GENERAL_MEDICINE") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var city by rememberSaveable { mutableStateOf("") }
+    var addressLine by rememberSaveable { mutableStateOf("") }
+    var latitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var longitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var diplomaTitle by rememberSaveable { mutableStateOf("") }
+    var diplomaUri by remember { mutableStateOf<Uri?>(null) }
+
+    val context = LocalContext.current
+    val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) diplomaUri = uri
+    }
+    val gpsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        val granted = grants.values.any { it }
+        if (granted) {
+            val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+            @Suppress("MissingPermission")
+            val loc = lm?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                ?: lm?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+            latitude = loc?.latitude ?: 36.8065
+            longitude = loc?.longitude ?: 10.1815
+        } else {
+            latitude = 36.8065
+            longitude = 10.1815
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -118,7 +166,32 @@ fun RegisterScreen(
             // ── Onglets ─────────────────────────────────────────────────────
             AuthTabs(selected = 1, onLoginClick = onAllerConnexion, onRegisterClick = {})
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
+
+            // ── Sélecteur Patient / Médecin ─────────────────────────────────
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("PATIENT" to "Patient", "DOCTOR" to "Médecin").forEach { (rCode, rLabel) ->
+                    val actif = role == rCode
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (actif) ChatColors.primaryBlue else Color(0xFFEAF0FB))
+                            .clickable { role = rCode; viewModel.effacerErreur() }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            rLabel,
+                            color = if (actif) Color.White else ChatColors.primaryNavy,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
 
             // ── Prénom ──────────────────────────────────────────────────────
             OutlinedTextField(
@@ -200,6 +273,112 @@ fun RegisterScreen(
                 colors = authFieldColors(),
             )
 
+            if (role == "DOCTOR") {
+                Spacer(Modifier.height(14.dp))
+                Text("Spécialité", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = ChatColors.primaryNavy, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    items(uiState.specialties) { (code, name) ->
+                        val sel = code == specialtyCode
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (sel) ChatColors.primaryBlue else Color(0xFFEAF0FB))
+                                .clickable { specialtyCode = code }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(name, color = if (sel) Color.White else ChatColors.primaryNavy, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = licenseNumber,
+                    onValueChange = { licenseNumber = it },
+                    label = { Text("Numéro d'ordre *") },
+                    leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = ChatColors.primaryBlue) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text("Téléphone") },
+                    leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = ChatColors.primaryBlue) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it },
+                    label = { Text("Ville *") },
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = ChatColors.primaryBlue) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = addressLine,
+                    onValueChange = { addressLine = it },
+                    label = { Text("Adresse du cabinet *") },
+                    leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = ChatColors.primaryBlue) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        gpsLauncher.launch(
+                            arrayOf(
+                                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (latitude != null) "GPS enregistré (${String.format("%.4f", latitude)}, ${String.format("%.4f", longitude)})"
+                        else "Enregistrer ma localisation GPS",
+                        fontSize = 12.sp,
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = diplomaTitle,
+                    onValueChange = { diplomaTitle = it },
+                    label = { Text("Intitulé du diplôme *") },
+                    leadingIcon = { Icon(Icons.Default.School, contentDescription = null, tint = ChatColors.primaryBlue) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = authFieldColors(),
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { fileLauncher.launch("*/*") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (diplomaUri != null) "Diplôme sélectionné ✓" else "Joindre diplôme (PDF / Image)", fontSize = 12.sp)
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
 
             // ── Erreur ──────────────────────────────────────────────────────
@@ -218,7 +397,28 @@ fun RegisterScreen(
 
             // ── Bouton S'inscrire ───────────────────────────────────────────
             Button(
-                onClick = { viewModel.sInscrire(prenom, nom, email, motDePasse, dateNaissance) },
+                onClick = {
+                    if (role == "DOCTOR") {
+                        viewModel.sInscrireMedecin(
+                            prenom = prenom,
+                            nom = nom,
+                            email = email,
+                            motDePasse = motDePasse,
+                            dateNaissance = dateNaissance,
+                            licenseNumber = licenseNumber,
+                            specialtyCode = specialtyCode,
+                            phone = phone,
+                            city = city,
+                            addressLine = addressLine,
+                            latitude = latitude,
+                            longitude = longitude,
+                            diplomaTitle = diplomaTitle,
+                            diplomaUri = diplomaUri,
+                        )
+                    } else {
+                        viewModel.sInscrire(prenom, nom, email, motDePasse, dateNaissance)
+                    }
+                },
                 enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

@@ -5,6 +5,9 @@ import com.clinic.copilot.feature.doctor.domain.DoctorDiploma
 import com.clinic.copilot.feature.doctor.domain.DoctorProfile
 import com.clinic.copilot.feature.doctor.domain.DoctorReviewItem
 import com.clinic.copilot.feature.doctor.domain.DoctorSpaceRepository
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,6 +15,66 @@ import javax.inject.Singleton
 class DoctorSpaceRepositoryImpl @Inject constructor(
     private val api: DoctorSpaceApiService,
 ) : DoctorSpaceRepository {
+
+    override suspend fun getSpecialties(): Result<List<Pair<String, String>>> = runCatching {
+        api.getSpecialties().map { it.code to it.name }
+    }
+
+    override suspend fun createMyProfile(
+        firstName: String,
+        lastName: String,
+        licenseNumber: String,
+        phone: String?,
+        addressLine: String?,
+        city: String?,
+        latitude: Double?,
+        longitude: Double?,
+    ): Result<DoctorProfile> = runCatching {
+        api.createMyProfile(
+            UpdateDoctorProfileRequest(
+                firstName = firstName.trim(),
+                lastName = lastName.trim(),
+                licenseNumber = licenseNumber.trim(),
+                phone = phone?.trim()?.ifBlank { null },
+                addressLine = addressLine?.trim()?.ifBlank { null },
+                city = city?.trim()?.ifBlank { null },
+                latitude = latitude,
+                longitude = longitude,
+            ),
+        ).toDomain()
+    }
+
+    override suspend fun setSpecialties(specialtyCode: String): Result<DoctorProfile> = runCatching {
+        api.updateSpecialties(
+            UpdateSpecialtiesRequest(
+                specialtyCodes = listOf(specialtyCode),
+                primaryCode = specialtyCode,
+            ),
+        ).toDomain()
+    }
+
+    override suspend fun uploadDiploma(
+        fileBytes: ByteArray,
+        filename: String,
+        mimeType: String,
+        title: String,
+    ): Result<DoctorDiploma> = runCatching {
+        val reqFile = fileBytes.toRequestBody(mimeType.toMediaTypeOrNull())
+        val part = MultipartBody.Part.createFormData("file", filename, reqFile)
+        val typeBody = "DIPLOMA".toRequestBody("text/plain".toMediaTypeOrNull())
+        val titleBody = title.trim().toRequestBody("text/plain".toMediaTypeOrNull())
+        val d = api.uploadDiploma(part, typeBody, titleBody)
+        DoctorDiploma(
+            id = d.id,
+            type = d.type,
+            title = d.title,
+            institution = d.institution,
+            yearObtained = d.yearObtained,
+            originalFilename = d.originalFilename,
+            status = d.status,
+            rejectionReason = d.rejectionReason,
+        )
+    }
 
     override suspend fun getMyProfile(): Result<DoctorProfile> = runCatching {
         api.getMyProfile().toDomain()

@@ -30,6 +30,18 @@ data class UpdateDoctorProfileRequest(
     val phone: String? = null,
     val addressLine: String? = null,
     val city: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
+
+data class UpdateSpecialtiesRequest(
+    val specialtyCodes: List<String>,
+    val primaryCode: String,
+)
+
+data class SpecialtyRefDto(
+    val code: String = "",
+    val name: String = "",
 )
 
 data class UpdateDoctorStatusRequest(

@@ -53,6 +53,7 @@ class AuthRepositoryImpl @Inject constructor(
         email: String,
         motDePasse: String,
         dateNaissance: String,
+        role: String,
     ): AuthResult {
         val cleanEmail = email.trim().lowercase()
         val cleanDob = dateNaissance.trim().ifBlank { "1995-01-01" }
@@ -70,7 +71,7 @@ class AuthRepositoryImpl @Inject constructor(
                     email = cleanEmail,
                     password = motDePasse,
                     dateOfBirth = cleanDob,
-                    role = "PATIENT",
+                    role = role,
                 ),
             )
             seConnecter(cleanEmail, motDePasse)

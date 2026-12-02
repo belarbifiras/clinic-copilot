@@ -1,6 +1,24 @@
 package com.clinic.copilot.feature.doctor.domain
 
 interface DoctorSpaceRepository {
+    suspend fun getSpecialties(): Result<List<Pair<String, String>>>
+    suspend fun createMyProfile(
+        firstName: String,
+        lastName: String,
+        licenseNumber: String,
+        phone: String?,
+        addressLine: String?,
+        city: String?,
+        latitude: Double?,
+        longitude: Double?,
+    ): Result<DoctorProfile>
+    suspend fun setSpecialties(specialtyCode: String): Result<DoctorProfile>
+    suspend fun uploadDiploma(
+        fileBytes: ByteArray,
+        filename: String,
+        mimeType: String,
+        title: String,
+    ): Result<DoctorDiploma>
     suspend fun getMyProfile(): Result<DoctorProfile>
     suspend fun updateMyProfile(
         firstName: String,
