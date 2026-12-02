@@ -11,6 +11,7 @@ data class RegisterUserRequest(
     val lastName: String,
     val email: String,
     val password: String,
+    val dateOfBirth: String = "1995-01-01",
     val role: String = "PATIENT",
 )
 
@@ -45,7 +46,10 @@ data class DoctorSummaryDto(
 )
 
 data class PatientProfileDto(
+    val id: String? = null,
     val userId: String? = null,
+    val phoneNumber: String? = null,
+    val address: String? = null,
     val firstName: String? = null,
     val lastName: String? = null,
     val phone: String? = null,
@@ -55,10 +59,15 @@ data class PatientProfileDto(
     val medicalHistory: String? = null,
 )
 
+data class UpdatePatientProfileRequest(
+    val phoneNumber: String,
+    val address: String,
+)
+
 data class AppointmentDto(
     val id: Long = 0,
-    val patientId: Long = 0,
-    val doctorId: Long = 0,
+    val patientId: String = "",
+    val doctorId: String = "",
     val timeSlotId: Long? = null,
     val startTime: String = "",
     val endTime: String = "",
@@ -67,10 +76,18 @@ data class AppointmentDto(
 )
 
 data class BookAppointmentRequest(
-    val patientId: Long,
-    val doctorId: Long,
+    val patientId: String,
+    val doctorId: String,
     val timeSlotId: Long,
     val reason: String? = null,
+)
+
+data class TimeSlotDto(
+    val id: Long = 0,
+    val doctorId: String = "",
+    val startTime: String = "",
+    val endTime: String = "",
+    val status: String = "FREE",
 )
 
 data class NotificationDto(

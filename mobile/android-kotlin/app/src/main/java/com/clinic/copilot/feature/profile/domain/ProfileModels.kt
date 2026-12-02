@@ -4,6 +4,9 @@ package com.clinic.copilot.feature.profile.domain
 data class PatientProfile(
     val nomComplet: String = "Thomas Dubois",
     val email: String = "patient@demo.fr",
+    val telephone: String = "",
+    val adresse: String = "",
+    val photoPath: String? = null,
     val age: Int = 34,
     val dateNaissance: String = "14/05/1990",
     val numeroSecuMasque: String = "1 89 *** 12",

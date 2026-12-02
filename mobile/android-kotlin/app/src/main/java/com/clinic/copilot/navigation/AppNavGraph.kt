@@ -89,12 +89,12 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
         // ── 4. Annuaire Médecins (Membre 3) ───────────────────────────────
         composable(AppRoutes.DOCTORS) {
             DoctorsScreen(
-                onDoctorMessageClick = { doc ->
+                onDoctorMessageClick = { conversationId, nomContact, userId ->
                     navController.navigate(
                         AppRoutes.chat(
-                            conversationId = "conv-${doc.id}",
-                            nomContact = doc.nomComplet,
-                            currentUserId = "patient-demo",
+                            conversationId = conversationId,
+                            nomContact = nomContact,
+                            currentUserId = userId,
                         ),
                     )
                 },
@@ -117,20 +117,33 @@ fun AppNavGraph(modifier: Modifier = Modifier) {
 
         // ── 6. Messagerie - Liste conversations (Membre 5 / 3) ────────────
         composable(AppRoutes.MESSAGES) {
+            val vm: com.clinic.copilot.ui.conversations.ConversationListViewModel =
+                androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
             ConversationListScreen(
                 onConversationClick = { conversation ->
                     navController.navigate(
                         AppRoutes.chat(
                             conversationId = conversation.id,
                             nomContact = conversation.nomContact,
-                            currentUserId = "patient-demo",
+                            currentUserId = vm.currentUserId(),
                         ),
                     )
                 },
+                onOpenChat = { conversationId, nomContact, userId ->
+                    navController.navigate(
+                        AppRoutes.chat(
+                            conversationId = conversationId,
+                            nomContact = nomContact,
+                            currentUserId = userId,
+                        ),
+                    )
+                },
+                onAllerTriage = { navController.navigate(AppRoutes.TRIAGE) },
                 onAccueil = { navController.navigate(AppRoutes.HOME) },
                 onMedecins = { navController.navigate(AppRoutes.DOCTORS) },
                 onRdv = { navController.navigate(AppRoutes.APPOINTMENTS) },
                 onProfil = { navController.navigate(AppRoutes.PROFILE) },
+                viewModel = vm,
             )
         }
 

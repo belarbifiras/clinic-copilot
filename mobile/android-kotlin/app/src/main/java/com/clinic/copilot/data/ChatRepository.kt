@@ -20,6 +20,8 @@ interface ChatRepository {
      */
     fun observerConversations(): Flow<List<Conversation>>
 
+    suspend fun creerOuOuvrirConversation(doctorId: String, doctorName: String? = null): Conversation
+
     /**
      * Charge une page d'historique, du message le plus ancien au plus récent.
      *

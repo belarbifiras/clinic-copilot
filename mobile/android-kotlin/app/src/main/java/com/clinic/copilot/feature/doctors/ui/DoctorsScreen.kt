@@ -93,7 +93,7 @@ import com.clinic.copilot.ui.theme.ChatColors
 @Composable
 fun DoctorsScreen(
     specialiteInitiale: String? = null,
-    onDoctorMessageClick: (Doctor) -> Unit = {},
+    onDoctorMessageClick: (conversationId: String, nomContact: String, userId: String) -> Unit = { _, _, _ -> },
     onAccueil: () -> Unit = {},
     onRdv: () -> Unit = {},
     onMessages: () -> Unit = {},
@@ -131,9 +131,7 @@ fun DoctorsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Alertes", tint = ChatColors.primaryNavy)
-                    }
+                    com.clinic.copilot.feature.notifications.ui.NotificationBellButton()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.cardSurface),
             )
@@ -190,6 +188,26 @@ fun DoctorsScreen(
                     Spacer(Modifier.height(8.dp))
 
                     // Puces de filtre
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val gpsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                        contract = androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+                    ) { grants ->
+                        val granted = grants.values.any { it }
+                        var lat = 36.8065
+                        var lng = 10.1815
+                        if (granted) {
+                            val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as? android.location.LocationManager
+                            @Suppress("MissingPermission")
+                            val loc = lm?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                                ?: lm?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+                            if (loc != null) {
+                                lat = loc.latitude
+                                lng = loc.longitude
+                            }
+                        }
+                        viewModel.trierParGps(lat, lng)
+                    }
+
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(FiltreMedecin.values()) { filtre ->
                             val actif = filtre == uiState.activeFilter
@@ -197,7 +215,18 @@ fun DoctorsScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(if (actif) ChatColors.primaryBlue else Color(0xFFEAF0FB))
-                                    .clickable { viewModel.onFilterSelect(filtre) }
+                                    .clickable {
+                                        if (filtre == FiltreMedecin.PRES_DE_MOI) {
+                                            gpsLauncher.launch(
+                                                arrayOf(
+                                                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                                    android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                                                ),
+                                            )
+                                        } else {
+                                            viewModel.onFilterSelect(filtre)
+                                        }
+                                    }
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                             ) {
                                 Text(
@@ -305,7 +334,7 @@ fun DoctorsScreen(
                     onPrendreRdv = { viewModel.ouvrirReservation(doctor) },
                     onMessage = {
                         viewModel.fermerFicheMedecin()
-                        onDoctorMessageClick(doctor)
+                        viewModel.ouvrirChatAvecMedecin(doctor, onDoctorMessageClick)
                     },
                 )
             }
@@ -792,6 +821,29 @@ private fun DoctorDetailDialog(
                 }
 
                 Spacer(Modifier.height(18.dp))
+
+                val mapContext = androidx.compose.ui.platform.LocalContext.current
+                OutlinedButton(
+                    onClick = {
+                        val lat = doctor.latitude ?: 36.8065
+                        val lng = doctor.longitude ?: 10.1815
+                        val label = android.net.Uri.encode(doctor.nomComplet)
+                        val geoUri = android.net.Uri.parse("geo:$lat,$lng?q=$lat,$lng($label)")
+                        val mapIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, geoUri)
+                        runCatching { mapContext.startActivity(mapIntent) }.onFailure {
+                            val webUri = android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng")
+                            mapContext.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, webUri))
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = ChatColors.primaryBlue)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Voir sur Google Maps / Itinéraire GPS", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ChatColors.primaryBlue)
+                }
+
+                Spacer(Modifier.height(10.dp))
 
                 // Deux boutons d'action clés : Prendre RDV ET Envoyer un message
                 Row(

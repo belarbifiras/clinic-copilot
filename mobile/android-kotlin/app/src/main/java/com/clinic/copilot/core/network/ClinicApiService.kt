@@ -35,8 +35,18 @@ interface ClinicApiService {
     @GET("api/patient-profiles/me")
     suspend fun getMyPatientProfile(): PatientProfileDto
 
+    @retrofit2.http.PUT("api/patient-profiles/me")
+    suspend fun updateMyPatientProfile(@Body request: UpdatePatientProfileRequest): PatientProfileDto
+
     @GET("api/appointments/patient/{patientId}")
-    suspend fun getPatientAppointments(@Path("patientId") patientId: Long): List<AppointmentDto>
+    suspend fun getPatientAppointments(@Path("patientId") patientId: String): List<AppointmentDto>
+
+    @GET("api/availability/doctors/{doctorId}/slots")
+    suspend fun getDoctorSlots(
+        @Path("doctorId") doctorId: String,
+        @Query("date") date: String,
+        @Query("status") status: String = "FREE",
+    ): List<TimeSlotDto>
 
     @POST("api/appointments")
     suspend fun bookAppointment(@Body request: BookAppointmentRequest): AppointmentDto

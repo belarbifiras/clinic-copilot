@@ -31,6 +31,7 @@ interface AuthRepository {
         nom: String,
         email: String,
         motDePasse: String,
+        dateNaissance: String = "1995-01-01",
     ): AuthResult
 }
 

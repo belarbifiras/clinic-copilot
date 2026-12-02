@@ -52,10 +52,15 @@ class AuthRepositoryImpl @Inject constructor(
         nom: String,
         email: String,
         motDePasse: String,
+        dateNaissance: String,
     ): AuthResult {
         val cleanEmail = email.trim().lowercase()
+        val cleanDob = dateNaissance.trim().ifBlank { "1995-01-01" }
         if (prenom.isBlank() || nom.isBlank() || cleanEmail.isBlank() || motDePasse.length < 8) {
             return AuthResult.Erreur("Vérifiez les champs (mot de passe de 8 caractères minimum).")
+        }
+        if (!Regex("""^\d{4}-\d{2}-\d{2}$""").matches(cleanDob)) {
+            return AuthResult.Erreur("Date de naissance invalide (format AAAA-MM-JJ).")
         }
         return try {
             api.register(
@@ -64,6 +69,7 @@ class AuthRepositoryImpl @Inject constructor(
                     lastName = nom.trim(),
                     email = cleanEmail,
                     password = motDePasse,
+                    dateOfBirth = cleanDob,
                     role = "PATIENT",
                 ),
             )

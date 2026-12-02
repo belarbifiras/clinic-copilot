@@ -92,6 +92,10 @@ fun AppointmentsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(Unit) {
+        viewModel.rafraichir()
+    }
+
     LaunchedEffect(uiState.messageNotification) {
         uiState.messageNotification?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -123,9 +127,7 @@ fun AppointmentsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Alertes", tint = ChatColors.primaryNavy)
-                    }
+                    com.clinic.copilot.feature.notifications.ui.NotificationBellButton()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.cardSurface),
             )

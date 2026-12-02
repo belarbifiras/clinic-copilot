@@ -1,5 +1,9 @@
 package com.clinic.copilot.feature.profile.ui
 
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +25,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,23 +43,35 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clinic.copilot.feature.home.ui.HomeBottomBar
@@ -77,6 +96,20 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showPhotoPicker by remember { mutableStateOf(false) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview(),
+    ) { bitmap ->
+        bitmap?.let { viewModel.sauvegarderPhotoBitmap(it) }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        uri?.let { viewModel.sauvegarderPhotoUri(it) }
+    }
 
     LaunchedEffect(uiState.estDeconnecte) {
         if (uiState.estDeconnecte) {
@@ -84,8 +117,16 @@ fun ProfileScreen(
         }
     }
 
+    LaunchedEffect(uiState.messageFeedback) {
+        uiState.messageFeedback?.let { msg ->
+            snackbarHostState.showSnackbar(msg)
+            viewModel.effacerFeedback()
+        }
+    }
+
     Scaffold(
         containerColor = ChatColors.medicalBackground,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -107,9 +148,7 @@ fun ProfileScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Alertes", tint = ChatColors.primaryNavy)
-                    }
+                    com.clinic.copilot.feature.notifications.ui.NotificationBellButton()
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = ChatColors.cardSurface),
             )
@@ -133,7 +172,13 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ── Carte Patient Header ──────────────────────────────────────
-            item { PatientHeaderCard(uiState.profile) }
+            item {
+                PatientHeaderCard(
+                    profile = uiState.profile,
+                    onPhotoClick = { showPhotoPicker = true },
+                    onEditClick = viewModel::ouvrirEditionProfil,
+                )
+            }
 
             // ── Carte Assistant Copilot Actif ─────────────────────────────
             item { AssistantCopilotBanner() }
@@ -177,6 +222,47 @@ fun ProfileScreen(
             }
         }
     }
+
+    if (showPhotoPicker) {
+        AlertDialog(
+            onDismissRequest = { showPhotoPicker = false },
+            title = { Text("Photo de profil", fontWeight = FontWeight.Bold) },
+            text = { Text("Choisissez comment ajouter votre photo de profil :") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoPicker = false
+                        cameraLauncher.launch(null)
+                    },
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Prendre une photo")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoPicker = false
+                        galleryLauncher.launch("image/*")
+                    },
+                ) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Galerie")
+                }
+            },
+        )
+    }
+
+    if (uiState.showEditDialog) {
+        ModifierProfilDialog(
+            profile = uiState.profile,
+            isSaving = uiState.isSaving,
+            onDismiss = viewModel::fermerEditionProfil,
+            onSave = viewModel::enregistrerProfil,
+        )
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -184,7 +270,16 @@ fun ProfileScreen(
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun PatientHeaderCard(profile: PatientProfile) {
+private fun PatientHeaderCard(
+    profile: PatientProfile,
+    onPhotoClick: () -> Unit,
+    onEditClick: () -> Unit,
+) {
+    val avatarBitmap = remember(profile.photoPath) {
+        profile.photoPath?.let { path ->
+            runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+        }
+    }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
@@ -195,42 +290,87 @@ private fun PatientHeaderCard(profile: PatientProfile) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
-                        .clip(CircleShape)
-                        .background(ChatColors.primaryBlue.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
+                        .size(62.dp)
+                        .clickable(onClick = onPhotoClick),
                 ) {
-                    Icon(Icons.Default.Person, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(32.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(58.dp)
+                            .clip(CircleShape)
+                            .background(ChatColors.primaryBlue.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (avatarBitmap != null) {
+                            Image(
+                                bitmap = avatarBitmap.asImageBitmap(),
+                                contentDescription = "Photo de profil",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(32.dp))
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .align(Alignment.BottomEnd)
+                            .clip(CircleShape)
+                            .background(ChatColors.primaryBlue),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.CameraAlt, contentDescription = "Changer photo", tint = Color.White, modifier = Modifier.size(12.dp))
+                    }
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable(onClick = onEditClick),
+                    ) {
                         Text(
-                            text = "${profile.nomComplet}, ${profile.age} ans",
+                            text = profile.nomComplet,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = ChatColors.primaryNavy,
                         )
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Default.Edit, contentDescription = "Modifier", tint = ChatColors.primaryBlue, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Edit, contentDescription = "Modifier le profil", tint = ChatColors.primaryBlue, modifier = Modifier.size(15.dp))
                     }
                     Text(
-                        text = "N° Sécu : ${profile.numeroSecuMasque}",
+                        text = if (profile.telephone.isNotBlank() && profile.telephone != "—") "Tél : ${profile.telephone}" else profile.email,
                         fontSize = 12.sp,
                         color = ChatColors.textSecondary,
                     )
+                    if (profile.adresse.isNotBlank() && profile.adresse != "—") {
+                        Text(
+                            text = profile.adresse,
+                            fontSize = 11.sp,
+                            color = ChatColors.textSecondary,
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = ChatColors.validationSucces, modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "Dossier vérifié Carte Vitale",
+                            "Dossier vérifié · Groupe ${profile.groupeSanguin}",
                             fontSize = 11.sp,
                             color = ChatColors.validationSucces,
                             fontWeight = FontWeight.Medium,
                         )
                     }
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onEditClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Modifier mes informations", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -476,4 +616,76 @@ private fun ItemLigne(
             modifier = Modifier.size(12.dp),
         )
     }
+}
+
+@Composable
+private fun ModifierProfilDialog(
+    profile: PatientProfile,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (telephone: String, adresse: String, groupeSanguin: String, allergies: String, antecedents: String) -> Unit,
+) {
+    var telephone by rememberSaveable { mutableStateOf(if (profile.telephone == "—") "" else profile.telephone) }
+    var adresse by rememberSaveable { mutableStateOf(if (profile.adresse == "—") "" else profile.adresse) }
+    var groupeSanguin by rememberSaveable { mutableStateOf(profile.groupeSanguin) }
+    var allergies by rememberSaveable { mutableStateOf(profile.allergies.joinToString(", ")) }
+    var antecedents by rememberSaveable { mutableStateOf(profile.antecedents.joinToString(", ")) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Modifier mon profil", fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = telephone,
+                    onValueChange = { telephone = it },
+                    label = { Text("Téléphone") },
+                    placeholder = { Text("+216 20 123 456") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = adresse,
+                    onValueChange = { adresse = it },
+                    label = { Text("Adresse") },
+                    placeholder = { Text("Tunis, Tunisie") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = groupeSanguin,
+                    onValueChange = { groupeSanguin = it },
+                    label = { Text("Groupe sanguin") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = allergies,
+                    onValueChange = { allergies = it },
+                    label = { Text("Allergies (séparées par virgule)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = antecedents,
+                    onValueChange = { antecedents = it },
+                    label = { Text("Antécédents médicaux") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(telephone, adresse, groupeSanguin, allergies, antecedents) },
+                enabled = !isSaving,
+                colors = ButtonDefaults.buttonColors(containerColor = ChatColors.primaryBlue, contentColor = Color.White),
+            ) {
+                Text(if (isSaving) "Enregistrement..." else "Enregistrer")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Annuler") }
+        },
+    )
 }

@@ -1,6 +1,7 @@
 package com.clinic.copilot.data.remote
 
 import com.clinic.copilot.data.remote.dto.ConversationDto
+import com.clinic.copilot.data.remote.dto.CreerConversationRequest
 import com.clinic.copilot.data.remote.dto.EnvoyerMessageRequest
 import com.clinic.copilot.data.remote.dto.MarquerLuResponse
 import com.clinic.copilot.data.remote.dto.MessageDto
@@ -30,6 +31,9 @@ interface ChatApiService {
      */
     @GET("conversations")
     suspend fun obtenirConversations(): List<ConversationDto>
+
+    @POST("conversations")
+    suspend fun creerConversation(@Body request: CreerConversationRequest): ConversationDto
 
     /**
      * Charge une page d'historique, du plus ancien au plus récent.

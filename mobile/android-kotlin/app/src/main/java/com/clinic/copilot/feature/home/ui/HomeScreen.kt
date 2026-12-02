@@ -226,6 +226,7 @@ fun HomeScreen(
 
 @Composable
 private fun BandeauUrgence() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,7 +242,13 @@ private fun BandeauUrgence() {
                 modifier = Modifier.weight(1f),
             )
             Button(
-                onClick = { /* Intent tel:15 */ },
+                onClick = {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_DIAL,
+                        android.net.Uri.parse("tel:15"),
+                    )
+                    context.startActivity(intent)
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = ChatColors.urgenceCritique),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                 shape = RoundedCornerShape(8.dp),

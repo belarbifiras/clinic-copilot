@@ -18,7 +18,7 @@
     <description>M3 - Availability and Appointment Service for Clinic Copilot</description>
 
     <properties>
-        <java.version>25</java.version>
+        <java.version>21</java.version>
         <spring-cloud.version>2023.0.1</spring-cloud.version>
         <lombok.version>1.18.42</lombok.version>
     </properties>

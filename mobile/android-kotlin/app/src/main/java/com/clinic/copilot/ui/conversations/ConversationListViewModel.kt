@@ -3,10 +3,13 @@ package com.clinic.copilot.ui.conversations
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.session.TokenProvider
 import com.clinic.copilot.data.ChatError
 import com.clinic.copilot.data.ChatRepository
 import com.clinic.copilot.data.local.ChatPreferences
 import com.clinic.copilot.domain.Conversation
+import com.clinic.copilot.feature.doctors.domain.Doctor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -71,6 +74,9 @@ data class ConversationListUiState(
     val etat: EtatListe = EtatListe.CHARGEMENT,
     val conversations: List<Conversation> = emptyList(),
     val conversationsFiltrees: List<Conversation> = emptyList(),
+    val medecins: List<Doctor> = emptyList(),
+    val medecinsFiltres: List<Doctor> = emptyList(),
+    val afficherMedecins: Boolean = false,
     val texteRecherche: String = "",
     val filtreActif: FiltreConversation = FiltreConversation.TOUS,
     val errorMessage: String? = null,
@@ -96,6 +102,8 @@ data class ConversationListUiState(
 class ConversationListViewModel @Inject constructor(
     private val repository: ChatRepository,
     private val preferences: ChatPreferences,
+    private val clinicRepository: ClinicRepository,
+    private val tokenProvider: TokenProvider,
 ) : ViewModel() {
 
     private val mutableUiState = MutableStateFlow(ConversationListUiState())
@@ -106,6 +114,14 @@ class ConversationListViewModel @Inject constructor(
 
     init {
         charger()
+        viewModelScope.launch {
+            if (clinicRepository.doctors.value.isEmpty()) {
+                clinicRepository.chargerAnnuaireMedecins()
+            }
+            clinicRepository.doctors.collect { docs ->
+                mutableUiState.update { it.copy(medecins = docs).avecListeFiltree() }
+            }
+        }
         viewModelScope.launch {
             preferences.notificationsActivees.collect { actives ->
                 mutableUiState.update { it.copy(notificationsActivees = actives) }
@@ -201,10 +217,29 @@ class ConversationListViewModel @Inject constructor(
      * TODO: brancher sur le parcours complet de création de conversation (hors périmètre de cette feature).
      */
     fun nouveauMessage() {
-        Log.i(TAG, "Nouveau message demandé depuis la carte Conseil IA")
         mutableUiState.update {
-            it.copy(texteRecherche = "", filtreActif = FiltreConversation.TOUS)
-                .avecListeFiltree()
+            it.copy(
+                afficherMedecins = !it.afficherMedecins,
+                filtreActif = FiltreConversation.TOUS,
+            ).avecListeFiltree()
+        }
+    }
+
+    fun currentUserId(): String = tokenProvider.obtenirUtilisateurId().ifBlank { "patient" }
+
+    fun ouvrirConversationAvecMedecin(
+        doctor: Doctor,
+        onOuverte: (conversationId: String, nomContact: String, userId: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val conv = repository.creerOuOuvrirConversation(doctor.id, doctor.nomComplet)
+                onOuverte(conv.id, conv.nomContact, currentUserId())
+            } catch (annulation: CancellationException) {
+                throw annulation
+            } catch (cause: Exception) {
+                mutableUiState.update { it.copy(errorMessage = erreurLisible(cause)) }
+            }
         }
     }
 
@@ -214,7 +249,7 @@ class ConversationListViewModel @Inject constructor(
      * TODO: brancher sur le service de triage IA livré par une autre équipe (US-02).
      */
     fun triageIA() {
-        Log.i(TAG, "Triage IA demandé depuis la carte Conseil IA (implémentation à venir)")
+        Log.i(TAG, "Triage IA demandé depuis la carte Conseil IA")
     }
 
     /** Convertit une exception en texte affichable. */
@@ -224,8 +259,22 @@ class ConversationListViewModel @Inject constructor(
     }
 
     /** Recalcule la liste résultante à partir de la liste source, de la recherche et du filtre. */
-    private fun ConversationListUiState.avecListeFiltree(): ConversationListUiState =
-        copy(conversationsFiltrees = conversations.filtrer(texteRecherche, filtreActif))
+    private fun ConversationListUiState.avecListeFiltree(): ConversationListUiState {
+        val q = texteRecherche.trim()
+        val docsFiltres = if (q.isBlank()) {
+            medecins
+        } else {
+            medecins.filter {
+                it.nomComplet.contains(q, ignoreCase = true) ||
+                    it.specialite.contains(q, ignoreCase = true) ||
+                    it.adresse.contains(q, ignoreCase = true)
+            }
+        }
+        return copy(
+            conversationsFiltrees = conversations.filtrer(texteRecherche, filtreActif),
+            medecinsFiltres = docsFiltres,
+        )
+    }
 
     /** Combine recherche textuelle et filtre rapide. */
     private fun List<Conversation>.filtrer(

@@ -27,11 +27,14 @@ data class Doctor(
     val tarif: String = "26,50 € (Conventionné secteur 1)",
     val mapX: Float = 0.5f, // Position X normalisée (0..1) pour la vue carte
     val mapY: Float = 0.5f, // Position Y normalisée (0..1) pour la vue carte
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     val avis: List<Review> = emptyList(),
 )
 
 enum class FiltreMedecin(val label: String) {
     TOUS("Tous"),
+    PRES_DE_MOI("Près de moi (GPS)"),
     DISPO_AUJOURDHUI("Dispo aujourd'hui"),
     TELECONSULTATION("Téléconsultation"),
 }

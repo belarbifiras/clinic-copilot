@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -74,6 +75,7 @@ fun RegisterScreen(
     var prenom by rememberSaveable { mutableStateOf("") }
     var nom by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
+    var dateNaissance by rememberSaveable { mutableStateOf("1995-01-01") }
     var motDePasse by rememberSaveable { mutableStateOf("") }
     var mdpVisible by rememberSaveable { mutableStateOf(false) }
 
@@ -161,11 +163,25 @@ fun RegisterScreen(
 
             Spacer(Modifier.height(12.dp))
 
+            // ── Date de naissance ───────────────────────────────────────────
+            OutlinedTextField(
+                value = dateNaissance,
+                onValueChange = { dateNaissance = it; viewModel.effacerErreur() },
+                label = { Text("Date de naissance (AAAA-MM-JJ)") },
+                leadingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = ChatColors.primaryBlue) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = authFieldColors(),
+            )
+
+            Spacer(Modifier.height(12.dp))
+
             // ── Mot de passe ────────────────────────────────────────────────
             OutlinedTextField(
                 value = motDePasse,
                 onValueChange = { motDePasse = it; viewModel.effacerErreur() },
-                label = { Text("Mot de passe (min. 6 caractères)") },
+                label = { Text("Mot de passe (min. 8 caractères)") },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = ChatColors.primaryBlue) },
                 trailingIcon = {
                     IconButton(onClick = { mdpVisible = !mdpVisible }) {
@@ -202,7 +218,7 @@ fun RegisterScreen(
 
             // ── Bouton S'inscrire ───────────────────────────────────────────
             Button(
-                onClick = { viewModel.sInscrire(prenom, nom, email, motDePasse) },
+                onClick = { viewModel.sInscrire(prenom, nom, email, motDePasse, dateNaissance) },
                 enabled = !uiState.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()

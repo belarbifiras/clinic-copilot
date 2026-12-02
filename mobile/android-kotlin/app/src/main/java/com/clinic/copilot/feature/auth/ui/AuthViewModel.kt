@@ -61,11 +61,11 @@ class AuthViewModel @Inject constructor(
      * @param email      E-mail saisi.
      * @param motDePasse Mot de passe saisi.
      */
-    fun sInscrire(prenom: String, nom: String, email: String, motDePasse: String) {
+    fun sInscrire(prenom: String, nom: String, email: String, motDePasse: String, dateNaissance: String = "1995-01-01") {
         if (_uiState.value.isLoading) return
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = repository.sInscrire(prenom, nom, email, motDePasse)
+            val result = repository.sInscrire(prenom, nom, email, motDePasse, dateNaissance)
             _uiState.update {
                 when (result) {
                     is AuthResult.Succes -> it.copy(isLoading = false, utilisateurConnecteId = result.userId)

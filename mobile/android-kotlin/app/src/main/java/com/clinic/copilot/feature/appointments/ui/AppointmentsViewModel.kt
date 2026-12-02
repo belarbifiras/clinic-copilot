@@ -63,6 +63,10 @@ class AppointmentsViewModel @Inject constructor(
         }
     }
 
+    fun rafraichir() {
+        viewModelScope.launch { repository.chargerDonneesPatient() }
+    }
+
     fun changerOngletPrincipal(index: Int) {
         _uiState.update { it.copy(ongletPrincipal = index) }
     }

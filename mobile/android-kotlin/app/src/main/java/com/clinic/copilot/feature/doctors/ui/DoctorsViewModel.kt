@@ -3,6 +3,8 @@ package com.clinic.copilot.feature.doctors.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.clinic.copilot.core.data.ClinicRepository
+import com.clinic.copilot.core.session.TokenProvider
+import com.clinic.copilot.data.ChatRepository
 import com.clinic.copilot.feature.doctors.domain.Doctor
 import com.clinic.copilot.feature.doctors.domain.FiltreMedecin
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +34,8 @@ data class DoctorsUiState(
 @HiltViewModel
 class DoctorsViewModel @Inject constructor(
     private val repository: ClinicRepository,
+    private val chatRepository: ChatRepository,
+    private val tokenProvider: TokenProvider,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DoctorsUiState())
@@ -119,7 +123,7 @@ class DoctorsViewModel @Inject constructor(
         teleconsultation: Boolean = false,
     ) {
         viewModelScope.launch {
-            repository.reserverRdv(
+            val result = repository.reserverRdv(
                 doctor = doctor,
                 dateTexte = dateTexte,
                 heure = heure,
@@ -127,10 +131,17 @@ class DoctorsViewModel @Inject constructor(
                 teleconsultation = teleconsultation,
             )
             _uiState.update {
-                it.copy(
-                    selectedDoctorForBooking = null,
-                    bookingSuccessMessage = "Rendez-vous confirmé avec ${doctor.nomComplet} le $dateTexte à $heure !",
-                )
+                if (result.isSuccess) {
+                    it.copy(
+                        selectedDoctorForBooking = null,
+                        bookingSuccessMessage = "Rendez-vous confirmé avec ${doctor.nomComplet} !",
+                    )
+                } else {
+                    it.copy(
+                        selectedDoctorForBooking = null,
+                        bookingSuccessMessage = result.exceptionOrNull()?.message ?: "Impossible de réserver ce rendez-vous.",
+                    )
+                }
             }
         }
     }
@@ -139,8 +150,30 @@ class DoctorsViewModel @Inject constructor(
         _uiState.update { it.copy(bookingSuccessMessage = null) }
     }
 
+    fun ouvrirChatAvecMedecin(
+        doctor: Doctor,
+        onOuvert: (conversationId: String, nomContact: String, userId: String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            try {
+                val conv = chatRepository.creerOuOuvrirConversation(doctor.id, doctor.nomComplet)
+                val userId = tokenProvider.obtenirUtilisateurId().ifBlank { "patient" }
+                onOuvert(conv.id, conv.nomContact, userId)
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(bookingSuccessMessage = e.message ?: "Impossible d'ouvrir la messagerie.")
+                }
+            }
+        }
+    }
+
     fun dismissAiBanner() {
         _uiState.update { it.copy(showAiBanner = false) }
+    }
+
+    fun trierParGps(userLat: Double, userLng: Double) {
+        repository.mettreAJourDistancesGps(userLat, userLng)
+        onFilterSelect(FiltreMedecin.PRES_DE_MOI)
     }
 
     private fun filtrer(
@@ -149,18 +182,19 @@ class DoctorsViewModel @Inject constructor(
         filtre: FiltreMedecin,
     ): List<Doctor> {
         val q = query.trim().lowercase()
-        return liste.filter { doc ->
+        val base = liste.filter { doc ->
             val matchQuery = q.isEmpty() ||
                 doc.nomComplet.lowercase().contains(q) ||
                 doc.specialite.lowercase().contains(q) ||
                 doc.adresse.lowercase().contains(q)
 
             val matchFilter = when (filtre) {
-                FiltreMedecin.TOUS -> true
+                FiltreMedecin.TOUS, FiltreMedecin.PRES_DE_MOI -> true
                 FiltreMedecin.DISPO_AUJOURDHUI -> doc.disponibleAujourdhui
                 FiltreMedecin.TELECONSULTATION -> doc.teleconsultation
             }
             matchQuery && matchFilter
         }
+        return if (filtre == FiltreMedecin.PRES_DE_MOI) base.sortedBy { it.distanceKm } else base
     }
 }

@@ -1,8 +1,10 @@
 package com.clinic.copilot.data
 
+import com.clinic.copilot.core.data.ClinicRepository
 import com.clinic.copilot.core.session.TokenProvider
 import com.clinic.copilot.data.remote.ChatApiService
 import com.clinic.copilot.data.remote.dto.ConversationDto
+import com.clinic.copilot.data.remote.dto.CreerConversationRequest
 import com.clinic.copilot.data.remote.dto.EnvoyerMessageRequest
 import com.clinic.copilot.data.remote.dto.MessageDto
 import com.clinic.copilot.domain.ContactFiche
@@ -31,6 +33,7 @@ class ChatRepositoryImpl @Inject constructor(
     private val api: ChatApiService,
     private val moshi: Moshi,
     private val tokenProvider: TokenProvider,
+    private val clinicRepository: ClinicRepository,
 ) : ChatRepository {
 
     /**
@@ -39,6 +42,9 @@ class ChatRepositoryImpl @Inject constructor(
      * @return Un flux contenant la liste triée du dernier message au plus ancien.
      */
     override fun observerConversations(): Flow<List<Conversation>> = flow {
+        if (clinicRepository.doctors.value.isEmpty()) {
+            clinicRepository.chargerAnnuaireMedecins()
+        }
         val conversations = appeler { api.obtenirConversations() }
         val monIdentifiant = tokenProvider.obtenirUtilisateurId()
         emit(
@@ -46,6 +52,20 @@ class ChatRepositoryImpl @Inject constructor(
                 .map { it.versDomaine(monIdentifiant) }
                 .sortedByDescending(Conversation::dateDernierMessage),
         )
+    }
+
+    override suspend fun creerOuOuvrirConversation(doctorId: String, doctorName: String?): Conversation {
+        val monIdentifiant = tokenProvider.obtenirUtilisateurId()
+        val dto = appeler {
+            api.creerConversation(
+                CreerConversationRequest(
+                    patientId = monIdentifiant,
+                    doctorId = doctorId,
+                ),
+            )
+        }
+        val base = dto.versDomaine(monIdentifiant)
+        return if (!doctorName.isNullOrBlank()) base.copy(nomContact = doctorName) else base
     }
 
     /**
@@ -143,6 +163,10 @@ class ChatRepositoryImpl @Inject constructor(
     /** Nom du contact : champ enrichi de la gateway, sinon dérivé de l'identifiant. */
     private fun ConversationDto.nomContact(monIdentifiant: String): String {
         val contactId = contactId(monIdentifiant)
+        val matchedDoctor = contactId?.let { id ->
+            clinicRepository.doctors.value.firstOrNull { it.id == id }
+        }
+        if (matchedDoctor != null) return matchedDoctor.nomComplet
         return contactName?.takeIf { it.isNotBlank() } ?: when {
             contactId.isNullOrBlank() -> "Cabinet médical"
             contactId.startsWith("doctor", ignoreCase = true) -> {

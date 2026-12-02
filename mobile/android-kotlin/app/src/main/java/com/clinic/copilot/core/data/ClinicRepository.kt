@@ -9,7 +9,12 @@ import com.clinic.copilot.core.network.ClinicApiService
 import com.clinic.copilot.core.network.CreateReviewRequest
 import com.clinic.copilot.core.network.DoctorSummaryDto
 import com.clinic.copilot.core.network.PatientProfileDto
+import com.clinic.copilot.core.network.UpdatePatientProfileRequest
+import com.clinic.copilot.core.notifications.LocalNotificationHelper
 import com.clinic.copilot.core.session.SessionTokenProvider
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import com.clinic.copilot.feature.appointments.domain.DocumentMedical
 import com.clinic.copilot.feature.appointments.domain.StatutPrise
 import com.clinic.copilot.feature.appointments.domain.TraitementPilulier
@@ -27,6 +32,7 @@ import javax.inject.Singleton
 class ClinicRepository @Inject constructor(
     private val api: ClinicApiService,
     private val tokenProvider: SessionTokenProvider,
+    private val localNotificationHelper: LocalNotificationHelper,
 ) {
     private val _doctors = MutableStateFlow<List<Doctor>>(emptyList())
     val doctors: StateFlow<List<Doctor>> = _doctors.asStateFlow()
@@ -75,33 +81,37 @@ class ClinicRepository @Inject constructor(
             _patientProfile.value = api.getMyPatientProfile()
         } catch (_: Exception) { }
 
-        val numericPatientId = tokenProvider.obtenirUtilisateurId().hashCode().toLong().let {
-            if (it == 0L) 1L else kotlin.math.abs(it)
-        }
-        try {
-            val appts = api.getPatientAppointments(numericPatientId)
-            _rendezVous.value = appts.map { dto ->
-                val statut = when (dto.status.uppercase()) {
-                    "CANCELLED" -> StatutRdv.ANNULE
-                    "COMPLETED" -> StatutRdv.PASSE
-                    else -> StatutRdv.A_VENIR
+        val patientUuid = tokenProvider.obtenirUtilisateurId()
+        if (patientUuid.isNotBlank()) {
+            try {
+                if (_doctors.value.isEmpty()) {
+                    chargerAnnuaireMedecins()
                 }
-                val datePart = dto.startTime.take(10).ifBlank { "—" }
-                val timePart = if (dto.startTime.length >= 16) dto.startTime.substring(11, 16) else "—"
-                LocalRendezVous(
-                    id = dto.id.toString(),
-                    doctorId = dto.doctorId.toString(),
-                    nomMedecin = "Médecin #${dto.doctorId}",
-                    specialite = "",
-                    dateTexte = datePart,
-                    heure = timePart,
-                    lieu = "Cabinet",
-                    motif = dto.reason ?: "Consultation",
-                    teleconsultation = false,
-                    statut = statut,
-                )
-            }
-        } catch (_: Exception) { }
+                val appts = api.getPatientAppointments(patientUuid)
+                _rendezVous.value = appts.map { dto ->
+                    val doc = _doctors.value.firstOrNull { it.id == dto.doctorId }
+                    val statut = when (dto.status.uppercase()) {
+                        "CANCELLED" -> StatutRdv.ANNULE
+                        "COMPLETED" -> StatutRdv.PASSE
+                        else -> StatutRdv.A_VENIR
+                    }
+                    val datePart = dto.startTime.take(10).ifBlank { "—" }
+                    val timePart = if (dto.startTime.length >= 16) dto.startTime.substring(11, 16) else "—"
+                    LocalRendezVous(
+                        id = dto.id.toString(),
+                        doctorId = dto.doctorId,
+                        nomMedecin = doc?.nomComplet ?: "Dr. (${dto.doctorId.take(6)})",
+                        specialite = doc?.specialite ?: "",
+                        dateTexte = datePart,
+                        heure = timePart,
+                        lieu = doc?.adresse ?: "Cabinet",
+                        motif = dto.reason ?: "Consultation",
+                        teleconsultation = false,
+                        statut = statut,
+                    )
+                }
+            } catch (_: Exception) { }
+        }
 
         chargerNotifications()
     }
@@ -134,34 +144,66 @@ class ClinicRepository @Inject constructor(
         heure: String,
         motif: String,
         teleconsultation: Boolean,
-    ) {
-        val numericDoctorId = doctor.id.toLongOrNull() ?: kotlin.math.abs(doctor.id.hashCode().toLong())
-        val numericPatientId = tokenProvider.obtenirUtilisateurId().toLongOrNull()
-            ?: kotlin.math.abs(tokenProvider.obtenirUtilisateurId().hashCode().toLong()).coerceAtLeast(1L)
-        try {
+    ): Result<Unit> {
+        val patientUuid = tokenProvider.obtenirUtilisateurId()
+        if (patientUuid.isBlank()) {
+            return Result.failure(IllegalStateException("Session expirée, veuillez vous reconnecter."))
+        }
+        return try {
+            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val cal = Calendar.getInstance()
+            val candidateDates = (0..6).map { offset ->
+                val c = cal.clone() as Calendar
+                c.add(Calendar.DAY_OF_YEAR, offset)
+                fmt.format(c.time)
+            }
+            var selectedSlotId: Long? = null
+            for (isoDate in candidateDates) {
+                val slots = try {
+                    api.getDoctorSlots(doctorId = doctor.id, date = isoDate, status = "FREE")
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                if (slots.isNotEmpty()) {
+                    val heurePrefix = heure.take(2)
+                    selectedSlotId = (slots.firstOrNull { it.startTime.contains("T$heurePrefix") } ?: slots.first()).id
+                    break
+                }
+            }
+            val slotId = selectedSlotId
+                ?: return Result.failure(IllegalStateException("Aucun créneau disponible pour ce médecin."))
+
             api.bookAppointment(
                 BookAppointmentRequest(
-                    patientId = numericPatientId,
-                    doctorId = numericDoctorId,
-                    timeSlotId = 1L,
-                    reason = motif,
+                    patientId = patientUuid,
+                    doctorId = doctor.id,
+                    timeSlotId = slotId,
+                    reason = motif.ifBlank { "Consultation" },
                 ),
             )
             chargerDonneesPatient()
-        } catch (_: Exception) {
-            val local = LocalRendezVous(
-                id = System.currentTimeMillis().toString(),
-                doctorId = doctor.id,
-                nomMedecin = doctor.nomComplet,
-                specialite = doctor.specialite,
-                dateTexte = dateTexte,
-                heure = heure,
-                lieu = if (teleconsultation) "Téléconsultation" else doctor.adresse,
-                motif = motif,
-                teleconsultation = teleconsultation,
-                statut = StatutRdv.A_VENIR,
+            localNotificationHelper.afficherNotificationRdv(
+                titre = "Rendez-vous confirmé",
+                message = "Consultation avec ${doctor.nomComplet} enregistrée.",
             )
-            _rendezVous.value = listOf(local) + _rendezVous.value
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun mettreAJourProfil(phoneNumber: String, address: String): Result<Unit> {
+        return try {
+            val updated = api.updateMyPatientProfile(
+                UpdatePatientProfileRequest(
+                    phoneNumber = phoneNumber.trim(),
+                    address = address.trim(),
+                ),
+            )
+            _patientProfile.value = updated
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
@@ -221,6 +263,29 @@ class ClinicRepository @Inject constructor(
         _patientProfile.value = null
     }
 
+    fun mettreAJourDistancesGps(userLat: Double, userLng: Double) {
+        _doctors.value = _doctors.value.map { doc ->
+            val dLat = doc.latitude
+            val dLng = doc.longitude
+            if (dLat != null && dLng != null) {
+                val dist = haversineKm(userLat, userLng, dLat, dLng)
+                doc.copy(distanceKm = kotlin.math.round(dist * 10.0) / 10.0)
+            } else {
+                doc
+            }
+        }
+    }
+
+    private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return r * 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
+    }
+
     private fun DoctorSummaryDto.toDoctor(): Doctor {
         val fullName = listOfNotNull(title, firstName, lastName).joinToString(" ").trim()
         val primarySpec = specialties.firstOrNull { it.primary }?.name
@@ -235,6 +300,8 @@ class ClinicRepository @Inject constructor(
             bio = bio ?: "Praticien vérifié sur Clinic Copilot.",
             mapX = ((longitude ?: 10.18) - 9.5).toFloat().coerceIn(0.1f, 0.9f),
             mapY = (1.0 - ((latitude ?: 36.8) - 34.0) / 3.5).toFloat().coerceIn(0.1f, 0.9f),
+            latitude = latitude,
+            longitude = longitude,
         )
     }
 }

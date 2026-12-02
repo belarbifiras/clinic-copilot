@@ -101,6 +101,8 @@ import com.clinic.copilot.ui.theme.ChatTypography
 @Composable
 fun ConversationListScreen(
     onConversationClick: (Conversation) -> Unit,
+    onOpenChat: (conversationId: String, nomContact: String, userId: String) -> Unit = { _, _, _ -> },
+    onAllerTriage: () -> Unit = {},
     onAccueil: () -> Unit = {},
     onMedecins: () -> Unit = {},
     onRdv: () -> Unit = {},
@@ -138,25 +140,7 @@ fun ConversationListScreen(
                     }
                 },
                 actions = {
-                    Box {
-                        IconButton(onClick = { /* TODO: centre de notifications (autre feature) */ }) {
-                            Icon(
-                                imageVector = Icons.Default.Notifications,
-                                contentDescription = "Notifications",
-                                tint = ChatColors.textSecondary,
-                            )
-                        }
-                        if (state.notificationsEnAttente) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 8.dp)
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(ChatColors.urgenceCritique),
-                            )
-                        }
-                    }
+                    com.clinic.copilot.feature.notifications.ui.NotificationBellButton(tint = ChatColors.textSecondary)
                     IconButton(onClick = { menuOuvert = true }) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
@@ -242,8 +226,77 @@ fun ConversationListScreen(
             item {
                 CarteConseilIA(
                     nouveauMessage = viewModel::nouveauMessage,
-                    triageIA = viewModel::triageIA,
+                    triageIA = {
+                        viewModel.triageIA()
+                        onAllerTriage()
+                    },
                 )
+            }
+
+            if (state.texteRecherche.isNotBlank() || state.afficherMedecins) {
+                item {
+                    Text(
+                        text = if (state.texteRecherche.isNotBlank()) {
+                            "Médecins correspondants (${state.medecinsFiltres.size})"
+                        } else {
+                            "Démarrer une conversation avec un médecin"
+                        },
+                        style = ChatTypography.titleMd,
+                        color = ChatColors.primaryNavy,
+                    )
+                }
+                if (state.medecinsFiltres.isEmpty()) {
+                    item {
+                        Text(
+                            text = "Aucun médecin trouvé pour \"${state.texteRecherche}\".",
+                            style = ChatTypography.bodySm,
+                            color = ChatColors.textSecondary,
+                        )
+                    }
+                } else {
+                    items(state.medecinsFiltres, key = { "doc-${it.id}" }) { doctor ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    viewModel.ouvrirConversationAvecMedecin(doctor, onOpenChat)
+                                },
+                            shape = RoundedCornerShape(14.dp),
+                            color = ChatColors.cardSurface,
+                            border = BorderStroke(1.dp, ChatColors.primaryBlue.copy(alpha = 0.2f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = doctor.nomComplet,
+                                        style = ChatTypography.titleMd,
+                                        color = ChatColors.textMain,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${doctor.specialite} · ${doctor.adresse}",
+                                        style = ChatTypography.bodySm,
+                                        color = ChatColors.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Écrire",
+                                    style = ChatTypography.labelLg,
+                                    color = ChatColors.primaryBlue,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             when (state.etat) {
