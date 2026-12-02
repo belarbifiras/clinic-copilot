@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.ChatBubbleOutline
@@ -32,27 +34,28 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -72,7 +75,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +97,11 @@ import com.clinic.copilot.ui.conversations.EtatListe
 import com.clinic.copilot.ui.theme.ChatColors
 import com.clinic.copilot.ui.theme.ChatFormatters
 
+/**
+ * Espace Médecin aligné sur le Design System Patient :
+ * TopAppBar mascotte, barre basse arrondie avec indicateur à point bleu,
+ * bannières dégradées navy/turquoise, accès rapide 4 tuiles, cartes blanches élevées.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorSpaceScreen(
@@ -113,13 +124,13 @@ fun DoctorSpaceScreen(
         }
     }
 
-    val navItemColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = ChatColors.primaryBlue,
-        selectedTextColor = ChatColors.primaryBlue,
-        indicatorColor = ChatColors.lightBlueSurface,
-        unselectedIconColor = ChatColors.textSecondary,
-        unselectedTextColor = ChatColors.textSecondary,
-    )
+    val tabSubtitle = when (selectedTab) {
+        0 -> "Accueil Praticien"
+        1 -> "Agenda & Consultations"
+        2 -> "Mes Patients"
+        3 -> "Messagerie"
+        else -> "Mon Profil Médecin"
+    }
 
     Scaffold(
         containerColor = ChatColors.medicalBackground,
@@ -137,7 +148,7 @@ fun DoctorSpaceScreen(
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text("Clinic Copilot", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy)
-                            Text("Espace Médecin", fontSize = 11.sp, color = ChatColors.textSecondary)
+                            Text(tabSubtitle, fontSize = 11.sp, color = ChatColors.textSecondary)
                         }
                     }
                 },
@@ -146,43 +157,10 @@ fun DoctorSpaceScreen(
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = ChatColors.cardSurface) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = "Accueil") },
-                    label = { Text("Accueil", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                    colors = navItemColors,
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.CalendarToday, contentDescription = "Agenda") },
-                    label = { Text("Agenda", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                    colors = navItemColors,
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.People, contentDescription = "Patients") },
-                    label = { Text("Patients", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                    colors = navItemColors,
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.ChatBubble, contentDescription = "Messages") },
-                    label = { Text("Messages", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                    colors = navItemColors,
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 4,
-                    onClick = { selectedTab = 4 },
-                    icon = { Icon(Icons.Default.Person, contentDescription = "Profil") },
-                    label = { Text("Profil", fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
-                    colors = navItemColors,
-                )
-            }
+            DoctorBottomBar(
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+            )
         },
     ) { innerPadding ->
         if (selectedTab == 3) {
@@ -208,11 +186,31 @@ fun DoctorSpaceScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(uiState.error!!, color = ChatColors.urgenceCritique, fontSize = 14.sp)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = viewModel::chargerTout) { Text("Réessayer") }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = viewModel::seDeconnecter) { Text("Se déconnecter") }
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(uiState.error!!, color = ChatColors.urgenceCritique, fontSize = 14.sp)
+                        Button(
+                            onClick = viewModel::chargerTout,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ChatColors.primaryBlue),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Réessayer") }
+                        OutlinedButton(
+                            onClick = viewModel::seDeconnecter,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Se déconnecter") }
+                    }
+                }
             }
             return@Scaffold
         }
@@ -226,7 +224,10 @@ fun DoctorSpaceScreen(
                 patientCount = uiState.patients.size,
                 reviewCount = uiState.reviews.size,
                 onGoAgenda = { selectedTab = 1 },
+                onGoPatients = { selectedTab = 2 },
                 onGoMessages = { selectedTab = 3 },
+                onGoProfile = { selectedTab = 4 },
+                onCompleteAppt = viewModel::marquerTermine,
             )
             1 -> DoctorAgendaTab(
                 modifier = Modifier.padding(innerPadding),
@@ -264,6 +265,72 @@ fun DoctorSpaceScreen(
     }
 }
 
+/** Barre de navigation basse identique au style [HomeBottomBar] de l'espace Patient. */
+@Composable
+private fun DoctorBottomBar(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val forme = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val elements = listOf(
+        "Accueil" to Icons.Default.Home,
+        "Agenda" to Icons.Default.CalendarToday,
+        "Patients" to Icons.Default.People,
+        "Messages" to Icons.Default.ChatBubble,
+        "Profil" to Icons.Default.Person,
+    )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(elevation = 12.dp, shape = forme, ambientColor = ChatColors.primaryNavy.copy(alpha = 0.12f)),
+        shape = forme,
+        color = Color(0xFAFFFFFF),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            elements.forEachIndexed { index, (label, icon) ->
+                val actif = index == selectedIndex
+                val couleur = if (actif) ChatColors.primaryBlue else ChatColors.textSecondary
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onSelect(index) }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Icon(icon, contentDescription = label, tint = couleur, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.height(3.dp))
+                    if (actif) {
+                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(ChatColors.primaryBlue))
+                    } else {
+                        Spacer(Modifier.size(6.dp))
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = label,
+                        fontSize = 11.sp,
+                        color = couleur,
+                        fontWeight = if (actif) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 0 : Accueil Praticien (Style HomeScreen Patient)
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 private fun DoctorHomeTab(
     modifier: Modifier,
@@ -272,136 +339,236 @@ private fun DoctorHomeTab(
     patientCount: Int,
     reviewCount: Int,
     onGoAgenda: () -> Unit,
+    onGoPatients: () -> Unit,
     onGoMessages: () -> Unit,
+    onGoProfile: () -> Unit,
+    onCompleteAppt: (Long) -> Unit,
 ) {
     val activeAppts = appointments.filter { it.status == "BOOKED" || it.status == "RESCHEDULED" }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
+        // ── Salutation identique au Patient ───────────────────────────────────
+        item {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                Text(
+                    text = "Bonjour, ${profile?.fullName ?: "Docteur"} 👋",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ChatColors.primaryNavy,
+                )
+                Text(
+                    text = "Voici l'activité de votre cabinet aujourd'hui",
+                    fontSize = 14.sp,
+                    color = ChatColors.textSecondary,
+                )
+            }
+        }
+
+        // ── Carte Hero Gradient Navy -> Bleu (Style CarteTriage) ─────────────
         item {
             Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = ChatColors.primaryNavy),
-                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text("Bonjour, ${profile?.fullName ?: "Docteur"}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "${activeAppts.size} rendez-vous à venir · Statut : ${profile?.verificationStatus ?: "—"}",
-                        color = Color.White.copy(alpha = 0.8f),
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = onGoAgenda,
-                            colors = ButtonDefaults.buttonColors(containerColor = ChatColors.turquoiseAccent, contentColor = Color.White),
-                        ) { Text("Ouvrir l'agenda") }
-                        OutlinedButton(
-                            onClick = onGoMessages,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        ) { Text("Messagerie") }
-                    }
-                }
-            }
-        }
-        item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard(Modifier.weight(1f), "${activeAppts.size}", "À venir")
-                KpiCard(Modifier.weight(1f), "$patientCount", "Patients")
-                KpiCard(Modifier.weight(1f), "$reviewCount", "Avis")
-            }
-        }
-        item {
-            Text("Prochains rendez-vous", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ChatColors.primaryNavy)
-        }
-        if (activeAppts.isEmpty()) {
-            item { Text("Aucun rendez-vous à venir.", color = ChatColors.textSecondary, fontSize = 13.sp) }
-        } else {
-            items(activeAppts.take(5), key = { it.id }) { a ->
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
-                    modifier = Modifier.fillMaxWidth(),
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(ChatColors.primaryNavy, Color(0xFF1E4DB7)),
+                            ),
+                        )
+                        .padding(16.dp),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(a.patientName, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy)
-                        Text("${a.startTime.take(16).replace('T', ' ')} · ${a.reason}", fontSize = 12.sp, color = ChatColors.textSecondary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun KpiCard(modifier: Modifier, value: String, label: String) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
-    ) {
-        Column(modifier = Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = ChatColors.primaryBlue)
-            Text(label, fontSize = 11.sp, color = ChatColors.textSecondary)
-        }
-    }
-}
-
-@Composable
-private fun DoctorAgendaTab(
-    modifier: Modifier,
-    appointments: List<DoctorAppt>,
-    onComplete: (Long) -> Unit,
-    onCancel: (Long) -> Unit,
-) {
-    var showCancelled by remember { mutableStateOf(false) }
-    val filtered = appointments.filter { showCancelled || it.status != "CANCELLED" }
-
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Agenda (${filtered.size})", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = ChatColors.primaryNavy, modifier = Modifier.weight(1f))
-                Checkbox(checked = showCancelled, onCheckedChange = { showCancelled = it })
-                Text("Annulés", fontSize = 12.sp, color = ChatColors.textMain)
-            }
-        }
-        items(filtered, key = { it.id }) { a ->
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(a.patientName, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy, modifier = Modifier.weight(1f))
-                        Text(a.status, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = ChatColors.primaryBlue)
-                    }
-                    Text("${a.startTime.take(16).replace('T', ' ')} · ${a.reason}", fontSize = 12.sp, color = ChatColors.textSecondary)
-                    if (a.status == "BOOKED" || a.status == "RESCHEDULED") {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(ChatColors.turquoiseAccent),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = if (profile?.verificationStatus == "VERIFIED") "PRATICIEN VÉRIFIÉ" else "EN ATTENTE DE VALIDATION",
+                                fontSize = 10.sp,
+                                color = ChatColors.turquoiseAccent,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Votre Espace Praticien",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = "${activeAppts.size} consultation(s) à venir · $patientCount patient(s) suivi(s)",
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.8f),
+                        )
+                        Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { onComplete(a.id) },
-                                colors = ButtonDefaults.buttonColors(containerColor = ChatColors.validationSucces, contentColor = Color.White),
-                                modifier = Modifier.weight(1f),
+                                onClick = onGoAgenda,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ChatColors.turquoiseAccent,
+                                    contentColor = Color.White,
+                                ),
+                                shape = RoundedCornerShape(10.dp),
                             ) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Terminer", fontSize = 12.sp)
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Ouvrir l'agenda", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
-                            OutlinedButton(onClick = { onCancel(a.id) }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Annuler", fontSize = 12.sp)
+                            OutlinedButton(
+                                onClick = onGoMessages,
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            ) {
+                                Text("Messages", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Accès rapide (4 tuiles arrondies style Patient) ───────────────────
+        item {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text("Accès rapide", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = ChatColors.primaryNavy)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
+                    DoctorQuickTile("Agenda", Icons.Default.CalendarToday, ChatColors.primaryBlue, onGoAgenda)
+                    DoctorQuickTile("Patients", Icons.Default.People, ChatColors.validationSucces, onGoPatients)
+                    DoctorQuickTile("Messages", Icons.Default.ChatBubble, ChatColors.turquoiseAccent, onGoMessages)
+                    DoctorQuickTile("Profil", Icons.Default.MedicalServices, ChatColors.primaryNavy, onGoProfile)
+                }
+            }
+        }
+
+        // ── Compteurs KPI ─────────────────────────────────────────────────────
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                DoctorKpiCard(Modifier.weight(1f), "${activeAppts.size}", "À venir", ChatColors.primaryBlue)
+                DoctorKpiCard(Modifier.weight(1f), "$patientCount", "Patients", ChatColors.validationSucces)
+                DoctorKpiCard(Modifier.weight(1f), "$reviewCount", "Avis", Color(0xFFF59E0B))
+            }
+        }
+
+        // ── Prochain rendez-vous (Style ProchainRdvCard Patient) ──────────────
+        item {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Prochains rendez-vous", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = ChatColors.primaryNavy)
+                    Text(
+                        text = "Voir l'agenda",
+                        fontSize = 12.sp,
+                        color = ChatColors.primaryBlue,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clickable(onClick = onGoAgenda),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                if (activeAppts.isEmpty()) {
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Aucun rendez-vous à venir pour le moment.",
+                            color = ChatColors.textSecondary,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                } else {
+                    activeAppts.take(4).forEach { appt ->
+                        Card(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(ChatColors.primaryBlue),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = ChatFormatters.initiale(appt.patientName),
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                        )
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(appt.patientName, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = ChatColors.primaryNavy)
+                                        Text(appt.reason, fontSize = 12.sp, color = ChatColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(ChatColors.lightBlueSurface)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                    ) {
+                                        Text("CONFIRMÉ", fontSize = 10.sp, color = ChatColors.primaryBlue, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Schedule, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(appt.startTime.take(16).replace('T', ' '), fontSize = 12.sp, color = ChatColors.textSecondary)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { onCompleteAppt(appt.id) },
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = ChatColors.primaryBlue),
+                                        contentPadding = PaddingValues(vertical = 8.dp),
+                                    ) {
+                                        Text("Terminer", fontSize = 13.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = onGoAgenda,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(vertical = 8.dp),
+                                    ) {
+                                        Text("Détails", fontSize = 13.sp, color = ChatColors.primaryNavy)
+                                    }
+                                }
                             }
                         }
                     }
@@ -410,6 +577,213 @@ private fun DoctorAgendaTab(
         }
     }
 }
+
+@Composable
+private fun DoctorQuickTile(label: String, icon: ImageVector, couleur: Color, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(couleur.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = label, tint = couleur, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, fontSize = 11.sp, color = ChatColors.textMain, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun DoctorKpiCard(modifier: Modifier, value: String, label: String, accent: Color) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(value, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = accent)
+            Text(label, fontSize = 11.sp, color = ChatColors.textSecondary)
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 1 : Agenda Médecin (Style AppointmentsScreen Patient)
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun DoctorAgendaTab(
+    modifier: Modifier,
+    appointments: List<DoctorAppt>,
+    onComplete: (Long) -> Unit,
+    onCancel: (Long) -> Unit,
+) {
+    var selectedFilter by rememberSaveable { mutableIntStateOf(0) } // 0 = À venir, 1 = Terminés, 2 = Annulés
+    val onglets = listOf("À venir", "Terminés", "Annulés")
+    val filtered = appointments.filter { appt ->
+        when (selectedFilter) {
+            0 -> appt.status == "BOOKED" || appt.status == "RESCHEDULED"
+            1 -> appt.status == "COMPLETED"
+            else -> appt.status == "CANCELLED"
+        }
+    }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        // Bandeau d'onglets pilules identique à AppointmentsScreen
+        Surface(color = ChatColors.cardSurface, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                onglets.forEachIndexed { idx, label ->
+                    val actif = idx == selectedFilter
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (actif) ChatColors.primaryBlue else ChatColors.medicalBackground)
+                            .clickable { selectedFilter = idx }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (actif) Color.White else ChatColors.textSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = if (actif) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (filtered.isEmpty()) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Icon(Icons.Default.CalendarToday, contentDescription = null, tint = ChatColors.textSecondary, modifier = Modifier.size(32.dp))
+                            Spacer(Modifier.height(8.dp))
+                            Text("Aucun rendez-vous dans cette catégorie", color = ChatColors.textSecondary, fontSize = 13.sp)
+                        }
+                    }
+                }
+            } else {
+                items(filtered, key = { it.id }) { appt ->
+                    val (statusLabel, statusBg, statusFg) = when (appt.status) {
+                        "COMPLETED" -> Triple("TERMINÉ", Color(0xFFECFDF5), ChatColors.validationSucces)
+                        "CANCELLED" -> Triple("ANNULÉ", Color(0xFFFEE2E2), ChatColors.urgenceCritique)
+                        else -> Triple("À VENIR", ChatColors.lightBlueSurface, ChatColors.primaryBlue)
+                    }
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(ChatColors.primaryBlue.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = ChatFormatters.initiale(appt.patientName),
+                                        fontWeight = FontWeight.Bold,
+                                        color = ChatColors.primaryBlue,
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(appt.patientName, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ChatColors.primaryNavy)
+                                    Text(appt.reason, fontSize = 12.sp, color = ChatColors.textSecondary)
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(statusBg)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                                ) {
+                                    Text(statusLabel, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = statusFg)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Schedule, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(appt.startTime.take(16).replace('T', ' '), fontSize = 12.sp, color = ChatColors.textSecondary)
+                            }
+                            if (appt.status == "BOOKED" || appt.status == "RESCHEDULED") {
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = { onComplete(appt.id) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = ChatColors.validationSucces, contentColor = Color.White),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Terminer", fontSize = 12.sp)
+                                    }
+                                    OutlinedButton(
+                                        onClick = { onCancel(appt.id) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, ChatColors.urgenceCritique.copy(alpha = 0.4f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ChatColors.urgenceCritique),
+                                        modifier = Modifier.weight(1f),
+                                    ) {
+                                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(15.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Annuler", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 2 : Patients suivis (Style Annuaire Patient)
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun DoctorPatientsTab(
@@ -423,42 +797,84 @@ private fun DoctorPatientsTab(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Rechercher un patient") },
+                placeholder = { Text("Rechercher un patient…", fontSize = 13.sp, color = ChatColors.textSecondary) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ChatColors.primaryBlue) },
                 singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedTextColor = ChatColors.textMain,
+                    unfocusedTextColor = ChatColors.textMain,
+                    focusedBorderColor = ChatColors.primaryBlue,
+                    unfocusedBorderColor = Color(0xFFE2E8F0),
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         if (list.isEmpty()) {
-            item { Text("Aucun patient suivi pour le moment.", color = ChatColors.textSecondary) }
+            item {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Aucun patient suivi pour le moment.",
+                        color = ChatColors.textSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(20.dp),
+                    )
+                }
+            }
         } else {
             items(list, key = { it.id }) { p ->
                 Card(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(ChatColors.primaryBlue.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = ChatFormatters.initiale(p.name),
+                                fontWeight = FontWeight.Bold,
+                                color = ChatColors.primaryBlue,
+                                fontSize = 15.sp,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(p.name, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy)
-                            Text("${p.appointmentCount} RDV · Dernière visite : ${p.lastVisit}", fontSize = 12.sp, color = ChatColors.textSecondary)
-                            p.nextVisit?.let { Text("Prochain : ${it.replace('T', ' ')}", fontSize = 12.sp, color = ChatColors.primaryBlue) }
+                            Text(p.name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ChatColors.primaryNavy)
+                            Text("${p.appointmentCount} consultation(s) · Dernière : ${p.lastVisit}", fontSize = 12.sp, color = ChatColors.textSecondary)
+                            p.nextVisit?.let {
+                                Text("Prochain : ${it.replace('T', ' ')}", fontSize = 11.sp, color = ChatColors.primaryBlue, fontWeight = FontWeight.Medium)
+                            }
                         }
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(
+                        Button(
                             onClick = { onMessagePatient(p) },
                             shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = ChatColors.primaryBlue),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         ) {
-                            Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("Écrire", fontSize = 12.sp)
                         }
@@ -468,6 +884,10 @@ private fun DoctorPatientsTab(
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 3 : Messagerie Médecin (Style ConversationListScreen Patient)
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun DoctorMessagesTab(
@@ -498,10 +918,18 @@ private fun DoctorMessagesTab(
             OutlinedTextField(
                 value = state.texteRecherche,
                 onValueChange = chatViewModel::mettreAJourRecherche,
-                placeholder = { Text("Rechercher une conversation…", fontSize = 13.sp) },
+                placeholder = { Text("Rechercher une conversation…", fontSize = 13.sp, color = ChatColors.textSecondary) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ChatColors.primaryBlue) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    focusedTextColor = ChatColors.textMain,
+                    unfocusedTextColor = ChatColors.textMain,
+                    focusedBorderColor = ChatColors.primaryBlue,
+                    unfocusedBorderColor = Color(0xFFE2E8F0),
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -516,13 +944,19 @@ private fun DoctorMessagesTab(
             }
             EtatListe.ERREUR -> {
                 item {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(state.errorMessage ?: "Impossible de charger les conversations.", color = ChatColors.urgenceCritique, fontSize = 13.sp)
-                        Button(onClick = chatViewModel::charger) { Text("Réessayer") }
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(state.errorMessage ?: "Impossible de charger les conversations.", color = ChatColors.urgenceCritique, fontSize = 13.sp)
+                            Button(onClick = chatViewModel::charger, shape = RoundedCornerShape(10.dp)) { Text("Réessayer") }
+                        }
                     }
                 }
             }
@@ -535,13 +969,13 @@ private fun DoctorMessagesTab(
                     }
                 } else {
                     items(state.conversationsFiltrees, key = { it.id }) { conv ->
-                        Surface(
+                        Card(
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onOpenChat(conv.id, conv.nomContact) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = ChatColors.cardSurface,
-                            border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         ) {
                             Row(
                                 modifier = Modifier.padding(14.dp),
@@ -549,14 +983,14 @@ private fun DoctorMessagesTab(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(42.dp)
                                         .clip(CircleShape)
-                                        .background(ChatColors.primaryBlue.copy(alpha = 0.14f)),
+                                        .background(ChatColors.primaryBlue),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = ChatFormatters.initiale(conv.nomContact),
-                                        color = ChatColors.primaryBlue,
+                                        color = Color.White,
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
@@ -592,6 +1026,10 @@ private fun DoctorMessagesTab(
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Tab 4 : Profil Médecin (Style ProfileScreen Patient)
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 private fun DoctorProfileTab(
     modifier: Modifier,
@@ -605,96 +1043,277 @@ private fun DoctorProfileTab(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // ── Carte En-tête Praticien (Style PatientHeaderCard) ─────────────────
         item {
             Card(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(p?.fullName ?: "Docteur", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = ChatColors.primaryNavy)
-                    Text("N° Ordre : ${p?.licenseNumber ?: "—"} · ${p?.specialties?.joinToString() ?: ""}", fontSize = 12.sp, color = ChatColors.textSecondary)
-                    Text("Vérification : ${p?.verificationStatus ?: "—"} · Statut : ${p?.professionalStatus ?: "—"}", fontSize = 12.sp, color = ChatColors.primaryBlue)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onEditClick, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Modifier", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
-                            onClick = { onChangeStatus(if (p?.professionalStatus == "ACTIVE") "ON_LEAVE" else "ACTIVE") },
-                            modifier = Modifier.weight(1f),
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(58.dp)
+                                .clip(CircleShape)
+                                .background(ChatColors.primaryBlue.copy(alpha = 0.15f)),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(if (p?.professionalStatus == "ACTIVE") "Passer en congé" else "Passer actif", fontSize = 12.sp)
+                            Icon(Icons.Default.MedicalServices, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(30.dp))
                         }
-                    }
-                }
-            }
-        }
-        item {
-            Text("Avis reçus (${uiState.reviews.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ChatColors.primaryNavy)
-        }
-        if (uiState.reviews.isEmpty()) {
-            item { Text("Aucun avis reçu.", fontSize = 12.sp, color = ChatColors.textSecondary) }
-        } else {
-            items(uiState.reviews, key = { it.id }) { r ->
-                Card(
-                    shape = RoundedCornerShape(10.dp),
-                    colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(r.authorName, fontWeight = FontWeight.Bold, color = ChatColors.primaryNavy, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
-                            Text(" ${r.rating}/5", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ChatColors.textMain)
-                        }
-                        if (r.comment.isNotBlank()) Text(r.comment, fontSize = 12.sp, color = ChatColors.textSecondary)
-                    }
-                }
-            }
-        }
-        item {
-            Text("Diplômes (${uiState.diplomas.size})", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = ChatColors.primaryNavy)
-        }
-        if (uiState.diplomas.isEmpty()) {
-            item { Text("Aucun diplôme déposé.", fontSize = 12.sp, color = ChatColors.textSecondary) }
-        } else {
-            items(uiState.diplomas, key = { it.id }) { d ->
-                Card(
-                    shape = RoundedCornerShape(10.dp),
-                    colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.School, contentDescription = null, tint = ChatColors.primaryBlue)
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(d.title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ChatColors.primaryNavy)
-                            Text("${d.type} · ${d.status}", fontSize = 11.sp, color = ChatColors.textSecondary)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable(onClick = onEditClick),
+                            ) {
+                                Text(
+                                    text = p?.fullName ?: "Docteur",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                    color = ChatColors.primaryNavy,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Icon(Icons.Default.Edit, contentDescription = "Modifier", tint = ChatColors.primaryBlue, modifier = Modifier.size(15.dp))
+                            }
+                            Text(
+                                text = p?.specialties?.joinToString().orEmpty().ifBlank { "Médecine" },
+                                fontSize = 12.sp,
+                                color = ChatColors.textSecondary,
+                            )
+                            Text(
+                                text = "N° Ordre : ${p?.licenseNumber ?: "—"}",
+                                fontSize = 11.sp,
+                                color = ChatColors.textSecondary,
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = ChatColors.validationSucces, modifier = Modifier.size(12.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Vérification : ${p?.verificationStatus ?: "—"}",
+                                    fontSize = 11.sp,
+                                    color = ChatColors.validationSucces,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
                         }
-                        if (d.status != "VERIFIED") {
-                            IconButton(onClick = { onDeleteDiploma(d.id) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Supprimer", tint = ChatColors.urgenceCritique)
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onEditClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Modifier mes informations", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround,
+                    ) {
+                        DoctorStatCounter("${uiState.appointments.size}", "Consultations")
+                        DoctorStatCounter("${uiState.patients.size}", "Patients")
+                        DoctorStatCounter("${uiState.reviews.size}", "Avis reçus")
+                    }
+                }
+            }
+        }
+
+        // ── Bannière Statut professionnel (Style AssistantCopilotBanner) ──────
+        item {
+            val actif = p?.professionalStatus == "ACTIVE"
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = ChatColors.primaryNavy),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ChatColors.turquoiseAccent.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Default.Shield, contentDescription = null, tint = ChatColors.turquoiseAccent, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (actif) "Cabinet ouvert (Actif)" else "En congé / Indisponible",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = if (actif) "Visible aux patients pour les prises de RDV" else "Masqué des créneaux de réservation",
+                            fontSize = 11.sp,
+                            color = Color.White.copy(alpha = 0.7f),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ChatColors.primaryBlue)
+                            .clickable { onChangeStatus(if (actif) "ON_LEAVE" else "ACTIVE") }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = if (actif) "Congé" else "Activer",
+                            fontSize = 11.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+
+        // ── Section Diplômes (Style SectionCard Patient) ──────────────────────
+        item {
+            DoctorSectionCard(titre = "Diplômes & Justificatifs", badge = "${uiState.diplomas.size} pièce(s)") {
+                if (uiState.diplomas.isEmpty()) {
+                    Text(
+                        text = "Aucun diplôme déposé pour le moment.",
+                        fontSize = 12.sp,
+                        color = ChatColors.textSecondary,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                } else {
+                    uiState.diplomas.forEachIndexed { idx, d ->
+                        if (idx > 0) HorizontalDivider(color = Color(0xFFF1F5F9))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.School, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(d.title, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = ChatColors.primaryNavy)
+                                Text("${d.type} · ${d.status}", fontSize = 11.sp, color = ChatColors.textSecondary)
+                            }
+                            if (d.status != "VERIFIED") {
+                                IconButton(onClick = { onDeleteDiploma(d.id) }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Supprimer", tint = ChatColors.urgenceCritique)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+
+        // ── Section Avis des patients (Style SectionCard Patient) ─────────────
+        item {
+            DoctorSectionCard(titre = "Avis des patients", badge = "${uiState.reviews.size} avis") {
+                if (uiState.reviews.isEmpty()) {
+                    Text(
+                        text = "Aucun avis patient reçu pour le moment.",
+                        fontSize = 12.sp,
+                        color = ChatColors.textSecondary,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                } else {
+                    uiState.reviews.forEachIndexed { idx, r ->
+                        if (idx > 0) HorizontalDivider(color = Color(0xFFF1F5F9))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Badge, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(r.authorName, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ChatColors.primaryNavy, modifier = Modifier.weight(1f))
+                                Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(14.dp))
+                                Text(" ${r.rating}/5", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ChatColors.textMain)
+                            }
+                            if (r.comment.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(r.comment, fontSize = 12.sp, color = ChatColors.textSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Bouton Déconnexion identique au Patient ───────────────────────────
         item {
             Button(
                 onClick = onLogout,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = ChatColors.urgenceCritique.copy(alpha = 0.12f), contentColor = ChatColors.urgenceCritique),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ChatColors.urgenceCritique.copy(alpha = 0.1f),
+                    contentColor = ChatColors.urgenceCritique,
+                ),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text("Se déconnecter", fontWeight = FontWeight.SemiBold)
+                Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Se déconnecter", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             }
+        }
+    }
+}
+
+@Composable
+private fun DoctorStatCounter(nombre: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(nombre, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = ChatColors.primaryNavy)
+        Text(label, fontSize = 11.sp, color = ChatColors.textSecondary)
+    }
+}
+
+@Composable
+private fun DoctorSectionCard(
+    titre: String,
+    badge: String,
+    content: @Composable () -> Unit,
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(titre, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = ChatColors.primaryNavy)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(ChatColors.lightBlueSurface)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            ) {
+                Text(badge, fontSize = 10.sp, color = ChatColors.primaryBlue, fontWeight = FontWeight.Bold)
+            }
+        }
+        Card(
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column { content() }
         }
     }
 }
@@ -724,7 +1343,12 @@ private fun EditDoctorProfileDialog(
                 OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Biographie") }, maxLines = 3)
             }
         },
-        confirmButton = { Button(onClick = { onSave(phone, addressLine, city, bio) }) { Text("Enregistrer") } },
+        confirmButton = {
+            Button(
+                onClick = { onSave(phone, addressLine, city, bio) },
+                colors = ButtonDefaults.buttonColors(containerColor = ChatColors.primaryBlue),
+            ) { Text("Enregistrer") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
 }

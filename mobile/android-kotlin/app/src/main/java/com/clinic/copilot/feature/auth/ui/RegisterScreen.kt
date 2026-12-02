@@ -1,8 +1,10 @@
 package com.clinic.copilot.feature.auth.ui
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,13 +25,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -40,6 +45,8 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -110,10 +117,110 @@ fun RegisterScreen(
     var longitude by rememberSaveable { mutableStateOf<Double?>(null) }
     var diplomaTitle by rememberSaveable { mutableStateOf("") }
     var diplomaUri by remember { mutableStateOf<Uri?>(null) }
+    var diplomaFileName by rememberSaveable { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) diplomaUri = uri
+        if (uri != null) {
+            diplomaUri = uri
+            diplomaFileName = runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && cursor.moveToFirst()) cursor.getString(idx) else null
+                }
+            }.getOrNull() ?: uri.lastPathSegment ?: "document_diplome"
+            viewModel.effacerErreur()
+        }
+    }
+
+    if (uiState.medecinInscriptionTerminee) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ChatColors.medicalBackground)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = ChatColors.cardSurface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(ChatColors.validationSucces.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = ChatColors.validationSucces,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                    Text(
+                        text = "Compte médecin créé !",
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ChatColors.primaryNavy,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "Votre profil professionnel et votre diplôme ont bien été enregistrés.",
+                        fontSize = 13.sp,
+                        color = ChatColors.textSecondary,
+                        textAlign = TextAlign.Center,
+                    )
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF3C7)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Votre compte est en attente de validation du diplôme par un administrateur avant votre première connexion.",
+                                fontSize = 12.sp,
+                                color = ChatColors.primaryNavy,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Button(
+                        onClick = {
+                            viewModel.reinitialiserInscriptionMedecin()
+                            onAllerConnexion()
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ChatColors.primaryBlue,
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Text("Aller à la connexion", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+        return
     }
     val gpsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         val granted = grants.values.any { it }
@@ -378,10 +485,45 @@ fun RegisterScreen(
                     onClick = { fileLauncher.launch("*/*") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (diplomaUri != null) ChatColors.validationSucces else Color(0xFFE2E8F0),
+                    ),
                 ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Default.UploadFile,
+                        contentDescription = null,
+                        tint = if (diplomaUri != null) ChatColors.validationSucces else ChatColors.primaryBlue,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text(if (diplomaUri != null) "Diplôme sélectionné ✓" else "Joindre diplôme (PDF / Image)", fontSize = 12.sp)
+                    Text(
+                        text = if (diplomaUri != null) {
+                            "Diplôme joint : ${diplomaFileName ?: "sélectionné"} ✓"
+                        } else {
+                            "Joindre diplôme (PDF / JPG / PNG) *"
+                        },
+                        color = if (diplomaUri != null) ChatColors.validationSucces else ChatColors.primaryNavy,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ChatColors.lightBlueSurface)
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Info, contentDescription = null, tint = ChatColors.primaryBlue, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Votre compte sera activé après validation de votre diplôme par un administrateur (5 Mo max).",
+                        fontSize = 11.sp,
+                        color = ChatColors.primaryNavy,
+                    )
                 }
             }
 
@@ -442,7 +584,6 @@ fun RegisterScreen(
                 }
             }
 
-            Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(24.dp))
 
             AuthFooter()

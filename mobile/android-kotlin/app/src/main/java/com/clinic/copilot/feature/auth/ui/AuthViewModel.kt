@@ -14,6 +14,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import retrofit2.HttpException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,8 @@ data class AuthUiState(
     val utilisateurRole: String = "PATIENT",
     /** Non-nul dès que l'authentification réussit ; contient le userId. */
     val utilisateurConnecteId: String? = null,
+    /** Vrai lorsqu'une inscription médecin complète a abouti (en attente de validation admin). */
+    val medecinInscriptionTerminee: Boolean = false,
 )
 
 /**
@@ -164,66 +168,187 @@ class AuthViewModel @Inject constructor(
     ) {
         if (_uiState.value.isLoading) return
 
+        val cleanPrenom = prenom.trim()
+        val cleanNom = nom.trim()
+        val cleanEmail = email.trim().lowercase()
+        val cleanDob = dateNaissance.trim().ifBlank { "1995-01-01" }
+        val cleanLicense = licenseNumber.trim()
+        val cleanPhone = phone.trim()
+        val cleanCity = city.trim()
+        val cleanAddress = addressLine.trim()
+        val cleanDiplomaTitle = diplomaTitle.trim()
+
         val manquants = buildList {
-            if (licenseNumber.isBlank()) add("N° d'ordre")
-            if (city.isBlank()) add("ville")
-            if (addressLine.isBlank()) add("adresse")
-            if (diplomaTitle.isBlank()) add("intitulé du diplôme")
+            if (cleanPrenom.isBlank()) add("prénom")
+            if (cleanNom.isBlank()) add("nom")
+            if (cleanEmail.isBlank()) add("e-mail")
+            if (cleanLicense.isBlank()) add("N° d'ordre")
+            if (cleanCity.isBlank()) add("ville")
+            if (cleanAddress.isBlank()) add("adresse")
+            if (cleanDiplomaTitle.isBlank()) add("intitulé du diplôme")
+            if (diplomaUri == null) add("fichier du diplôme")
         }
         if (manquants.isNotEmpty()) {
             _uiState.update { it.copy(errorMessage = "Champs manquants : ${manquants.joinToString(", ")}.") }
             return
         }
 
+        val formatError = when {
+            !cleanEmail.contains("@") -> "Adresse e-mail invalide."
+            !Regex("""^\d{4}-\d{2}-\d{2}$""").matches(cleanDob) ->
+                "Date de naissance invalide (format AAAA-MM-JJ)."
+            motDePasse.length < 8 ->
+                "Le mot de passe doit contenir au moins 8 caractères."
+            specialtyCode.isBlank() ->
+                "Veuillez sélectionner une spécialité."
+            cleanPhone.isNotBlank() && !Regex("""^[+0-9 ()-]*$""").matches(cleanPhone) ->
+                "Numéro de téléphone invalide (chiffres, espaces, +, -, () uniquement)."
+            else -> null
+        }
+        if (formatError != null) {
+            _uiState.update { it.copy(errorMessage = formatError) }
+            return
+        }
+
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
         viewModelScope.launch {
-            val reg = repository.sInscrire(prenom, nom, email, motDePasse, dateNaissance, "DOCTOR")
+            val fileBytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(diplomaUri!!)?.use { it.readBytes() }
+                }.getOrNull()
+            }
+            if (fileBytes == null || fileBytes.isEmpty()) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Impossible de lire le fichier de diplôme sélectionné.") }
+                return@launch
+            }
+            if (fileBytes.size > 5 * 1024 * 1024) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Le fichier de diplôme dépasse 5 Mo.") }
+                return@launch
+            }
+            val detectedExt = detectDiplomaExtension(fileBytes, context.contentResolver.getType(diplomaUri!!))
+            if (detectedExt == null) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = "Format non accepté : sélectionnez un fichier PDF, JPG ou PNG.",
+                    )
+                }
+                return@launch
+            }
+
+            val reg = repository.sInscrire(cleanPrenom, cleanNom, cleanEmail, motDePasse, cleanDob, "DOCTOR")
             if (reg is AuthResult.Erreur) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = reg.message) }
                 return@launch
             }
-            val uid = (reg as AuthResult.Succes).userId
-            doctorRepository.createMyProfile(
-                firstName = prenom,
-                lastName = nom,
-                licenseNumber = licenseNumber,
-                phone = phone,
-                addressLine = addressLine,
-                city = city,
+
+            val profileRes = doctorRepository.createMyProfile(
+                firstName = cleanPrenom,
+                lastName = cleanNom,
+                licenseNumber = cleanLicense,
+                phone = cleanPhone.ifBlank { null },
+                addressLine = cleanAddress,
+                city = cleanCity,
                 latitude = latitude,
                 longitude = longitude,
-            ).onFailure { e ->
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Profil médecin : ${e.message}") }
+            )
+            if (profileRes.isFailure) {
+                preferences.clearSavedToken()
+                tokenProvider.effacerSession()
+                val msg = readableDoctorError(profileRes.exceptionOrNull(), "Profil médecin")
+                _uiState.update { it.copy(isLoading = false, errorMessage = msg) }
                 return@launch
             }
-            doctorRepository.setSpecialties(specialtyCode)
-            if (diplomaUri != null) {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(diplomaUri)?.use { it.readBytes() }
-                }
-                val mime = context.contentResolver.getType(diplomaUri) ?: "application/pdf"
-                val ext = when {
-                    mime.contains("png") -> "png"
-                    mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
-                    else -> "pdf"
-                }
-                if (bytes != null) {
-                    doctorRepository.uploadDiploma(bytes, "diplome.$ext", mime, diplomaTitle)
-                }
+
+            val specRes = doctorRepository.setSpecialties(specialtyCode)
+            if (specRes.isFailure) {
+                preferences.clearSavedToken()
+                tokenProvider.effacerSession()
+                val msg = readableDoctorError(specRes.exceptionOrNull(), "Spécialité")
+                _uiState.update { it.copy(isLoading = false, errorMessage = msg) }
+                return@launch
             }
+
+            val mime = when (detectedExt) {
+                "png" -> "image/png"
+                "jpg" -> "image/jpeg"
+                else -> "application/pdf"
+            }
+            val diplomaRes = doctorRepository.uploadDiploma(fileBytes, "diplome.$detectedExt", mime, cleanDiplomaTitle)
+            if (diplomaRes.isFailure) {
+                preferences.clearSavedToken()
+                tokenProvider.effacerSession()
+                val msg = readableDoctorError(diplomaRes.exceptionOrNull(), "Diplôme")
+                _uiState.update { it.copy(isLoading = false, errorMessage = msg) }
+                return@launch
+            }
+
+            // Le compte Keycloak médecin est désactivé côté backend tant que l'admin n'a pas validé le diplôme.
+            preferences.clearSavedToken()
+            tokenProvider.effacerSession()
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    utilisateurConnecteId = uid,
-                    utilisateurRole = tokenProvider.role,
+                    errorMessage = null,
+                    medecinInscriptionTerminee = true,
                 )
             }
         }
     }
 
+    fun reinitialiserInscriptionMedecin() {
+        _uiState.update { it.copy(medecinInscriptionTerminee = false, errorMessage = null) }
+    }
+
     /** Efface le message d'erreur après que l'utilisateur en a pris connaissance. */
     fun effacerErreur() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    private fun detectDiplomaExtension(bytes: ByteArray, contentType: String?): String? {
+        if (bytes.size >= 4 &&
+            bytes[0] == 0x25.toByte() && bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x44.toByte() && bytes[3] == 0x46.toByte()
+        ) {
+            return "pdf"
+        }
+        if (bytes.size >= 3 &&
+            bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()
+        ) {
+            return "jpg"
+        }
+        if (bytes.size >= 4 &&
+            bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+        ) {
+            return "png"
+        }
+        return when {
+            contentType?.contains("pdf", ignoreCase = true) == true -> "pdf"
+            contentType?.contains("png", ignoreCase = true) == true -> "png"
+            contentType?.contains("jpeg", ignoreCase = true) == true ||
+                contentType?.contains("jpg", ignoreCase = true) == true -> "jpg"
+            else -> null
+        }
+    }
+
+    private fun readableDoctorError(t: Throwable?, step: String): String {
+        if (t is HttpException) {
+            val detail = runCatching {
+                val raw = t.response()?.errorBody()?.string().orEmpty()
+                if (raw.isNotBlank()) {
+                    val obj = JSONObject(raw)
+                    obj.optString("detail").ifBlank { obj.optString("message") }
+                } else ""
+            }.getOrNull().orEmpty()
+            return when (t.code()) {
+                409 -> detail.ifBlank { "$step : ce numéro d'ordre ou compte existe déjà." }
+                403 -> "$step : accès refusé (le compte n'a pas le rôle médecin)."
+                400 -> detail.ifBlank { "$step : vérifiez les informations saisies." }
+                else -> detail.ifBlank { "$step : erreur serveur (${t.code()})." }
+            }
+        }
+        return "$step : ${t?.message ?: "erreur réseau"}"
     }
 }

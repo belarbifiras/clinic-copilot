@@ -310,7 +310,6 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(Modifier.weight(1f))
             Spacer(Modifier.height(24.dp))
 
             // ── Avertissements bas de page ──────────────────────────────────
