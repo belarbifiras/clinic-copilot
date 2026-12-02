@@ -163,11 +163,20 @@ class AuthViewModel @Inject constructor(
         diplomaUri: Uri?,
     ) {
         if (_uiState.value.isLoading) return
-        if (licenseNumber.isBlank() || city.isBlank() || addressLine.isBlank() || diplomaTitle.isBlank()) {
-            _uiState.update { it.copy(errorMessage = "Remplissez N° d'ordre, ville, adresse et intitulé du diplôme.") }
+
+        val manquants = buildList {
+            if (licenseNumber.isBlank()) add("N° d'ordre")
+            if (city.isBlank()) add("ville")
+            if (addressLine.isBlank()) add("adresse")
+            if (diplomaTitle.isBlank()) add("intitulé du diplôme")
+        }
+        if (manquants.isNotEmpty()) {
+            _uiState.update { it.copy(errorMessage = "Champs manquants : ${manquants.joinToString(", ")}.") }
             return
         }
+
         _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+
         viewModelScope.launch {
             val reg = repository.sInscrire(prenom, nom, email, motDePasse, dateNaissance, "DOCTOR")
             if (reg is AuthResult.Erreur) {

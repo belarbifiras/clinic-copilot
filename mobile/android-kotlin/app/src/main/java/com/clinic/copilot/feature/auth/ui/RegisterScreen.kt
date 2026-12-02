@@ -300,7 +300,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = licenseNumber,
-                    onValueChange = { licenseNumber = it },
+                    onValueChange = { licenseNumber = it ; viewModel.effacerErreur()},
                     label = { Text("Numéro d'ordre *") },
                     leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null, tint = ChatColors.primaryBlue) },
                     singleLine = true,
@@ -311,7 +311,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = { phone = it ; viewModel.effacerErreur()},
                     label = { Text("Téléphone") },
                     leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = ChatColors.primaryBlue) },
                     singleLine = true,
@@ -322,7 +322,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = city,
-                    onValueChange = { city = it },
+                    onValueChange = { city = it ; viewModel.effacerErreur()},
                     label = { Text("Ville *") },
                     leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = ChatColors.primaryBlue) },
                     singleLine = true,
@@ -333,7 +333,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = addressLine,
-                    onValueChange = { addressLine = it },
+                    onValueChange = { addressLine = it ; viewModel.effacerErreur()},
                     label = { Text("Adresse du cabinet *") },
                     leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = ChatColors.primaryBlue) },
                     singleLine = true,
@@ -365,7 +365,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = diplomaTitle,
-                    onValueChange = { diplomaTitle = it },
+                    onValueChange = { diplomaTitle = it ; viewModel.effacerErreur()},
                     label = { Text("Intitulé du diplôme *") },
                     leadingIcon = { Icon(Icons.Default.School, contentDescription = null, tint = ChatColors.primaryBlue) },
                     singleLine = true,
