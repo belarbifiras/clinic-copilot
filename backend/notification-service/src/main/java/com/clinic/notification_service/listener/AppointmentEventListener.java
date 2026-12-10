@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,20 @@ public class AppointmentEventListener {
     @RabbitListener(queues = "${app.rabbit.queue}")
     public void onEvent(Map<String, Object> event,
                         @Header(AmqpHeaders.RECEIVED_ROUTING_KEY) String routingKey) {
+        processEvent(event, routingKey);
+    }
+
+    @KafkaListener(
+            topics = "${app.kafka.topic:appointment-events}",
+            groupId = "${spring.kafka.consumer.group-id:notification-service-group}"
+    )
+    public void onKafkaEvent(Map<String, Object> event,
+                             @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String eventKey) {
+        log.info("Kafka event received on appointment-events (key={}): {}", eventKey, event);
+        processEvent(event, eventKey);
+    }
+
+    private void processEvent(Map<String, Object> event, String routingKey) {
 
         String kind = detectKind(routingKey, text(event, "type", "eventType", "status"));
         if (kind == null) {

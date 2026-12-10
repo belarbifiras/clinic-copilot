@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
@@ -14,6 +16,10 @@ import java.util.Map;
 public class AppointmentEventPublisher {
 
     private final RabbitTemplate rabbitTemplate;
+    private final KafkaTemplate<String, Map<String, Object>> kafkaTemplate;
+
+    @Value("${app.kafka.topic:appointment-events}")
+    private String kafkaTopic;
 
     @Value("${app.rabbitmq.exchange}")
     private String exchange;
@@ -58,7 +64,18 @@ public class AppointmentEventPublisher {
     }
 
     private void publish(String routingKey, Map<String, Object> payload) {
-        log.info("Publishing event: {} | payload: {}", routingKey, payload);
-        rabbitTemplate.convertAndSend(exchange, routingKey, payload);
+        Map<String, Object> enriched = new HashMap<>(payload);
+        enriched.putIfAbsent("eventType", routingKey);
+        log.info("Publishing event (RabbitMQ + Kafka topic={}): {} | payload: {}", kafkaTopic, routingKey, enriched);
+        try {
+            rabbitTemplate.convertAndSend(exchange, routingKey, enriched);
+        } catch (Exception e) {
+            log.warn("RabbitMQ publish skipped: {}", e.getMessage());
+        }
+        try {
+            kafkaTemplate.send(kafkaTopic, routingKey, enriched);
+        } catch (Exception e) {
+            log.warn("Kafka publish failed: {}", e.getMessage());
+        }
     }
 }

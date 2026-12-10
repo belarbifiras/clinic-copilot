@@ -7,6 +7,7 @@ import com.clinic.appointment_service.dto.appointment.RescheduleDTO;
 import com.clinic.appointment_service.service.appointment.BookingService;
 import com.clinic.appointment_service.service.appointment.CancellationService;
 import com.clinic.appointment_service.service.appointment.RescheduleService;
+import com.clinic.appointment_service.service.event.AppointmentEventPublisher;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/appointments")
@@ -30,14 +32,17 @@ public class AppointmentController {
     private final BookingService bookingService;
     private final CancellationService cancellationService;
     private final RescheduleService rescheduleService;
+    private final AppointmentEventPublisher eventPublisher;
 
     public AppointmentController(
             BookingService bookingService,
             CancellationService cancellationService,
-            RescheduleService rescheduleService) {
+            RescheduleService rescheduleService,
+            AppointmentEventPublisher eventPublisher) {
         this.bookingService = bookingService;
         this.cancellationService = cancellationService;
         this.rescheduleService = rescheduleService;
+        this.eventPublisher = eventPublisher;
     }
 
     @PostMapping
@@ -103,5 +108,22 @@ public class AppointmentController {
 
         return ResponseEntity.ok(
                 bookingService.updateStatus(id, status));
+    }
+
+    @PostMapping("/kafka-test")
+    public ResponseEntity<Map<String, Object>> testKafka(
+            @RequestParam(defaultValue = "999") Long appointmentId,
+            @RequestParam(defaultValue = "1") Long patientId,
+            @RequestParam(defaultValue = "1") Long doctorId) {
+        String startTime = LocalDateTime.now().plusDays(1).toString();
+        eventPublisher.publishBooked(appointmentId, patientId, doctorId, startTime);
+        return ResponseEntity.ok(Map.of(
+                "status", "PUBLISHED",
+                "topic", "appointment-events",
+                "appointmentId", appointmentId,
+                "patientId", patientId,
+                "doctorId", doctorId,
+                "startTime", startTime
+        ));
     }
 }

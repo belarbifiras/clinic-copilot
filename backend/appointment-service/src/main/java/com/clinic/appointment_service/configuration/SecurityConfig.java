@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/**", "/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/availability/doctors/*/slots").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/appointments/kafka-test").permitAll()
                         .requestMatchers("/api/availability/**").authenticated()
                         .requestMatchers("/api/appointments/**").authenticated()
                         .anyRequest().authenticated())
