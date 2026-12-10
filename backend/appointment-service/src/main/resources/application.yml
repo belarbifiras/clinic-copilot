@@ -27,6 +27,12 @@ spring:
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASSWORD:guest}
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
 # --- Feign client URLs ---
 services:
   identity-profile:
@@ -48,6 +54,8 @@ management:
 
 # --- RabbitMQ configuration ---
 app:
+  kafka:
+    topic: ${KAFKA_TOPIC:appointment-events}
   rabbitmq:
     exchange: appointment.exchange
     routing-keys:

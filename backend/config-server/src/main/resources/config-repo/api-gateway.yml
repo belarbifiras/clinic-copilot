@@ -1,5 +1,4 @@
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,gateway,prometheus
+clinic:
+  config:
+    message: "Configuration centralisée chargée depuis Config Server"
+    environment: "clinic-copilot-soa"

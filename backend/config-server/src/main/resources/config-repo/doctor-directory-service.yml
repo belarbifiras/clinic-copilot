@@ -1,0 +1,4 @@
+clinic:
+  config:
+    message: "Doctor Directory configuré via Config Server"
+    environment: "clinic-copilot-soa"
